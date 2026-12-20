@@ -21,6 +21,11 @@ button,input,select{font:inherit;color:inherit}
 <style>
 /* 不用 position:fixed：部分 Android 投影機的 Chrome 會因此只播聲音、沒有畫面 */
 #stage{position:relative;width:100%;height:100vh;background:transparent}
+/* 投影機會把影片畫在最上層，介面不能疊在影片上，所以改成讓影片讓位 */
+body.mOsd #stage{height:78vh}
+body.mGuide #stage{width:41vw;height:23.06vw;margin:5vh 3vw 0 auto;z-index:45}
+body.mHide #stage{height:0;overflow:hidden}
+#kb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 /* 除錯開關：網址加 ?t=fixed,ptr,bare,api0,font0（可組合） */
 body.t-fixed #stage{position:fixed;inset:0;height:auto}
@@ -36,6 +41,7 @@ body.compat #catcher{display:none}
 <div id="stage"></div>
 <div id="noise" class="hide"><div><h2 id="noiseT">訊號中斷</h2><p id="noiseP"></p></div></div>
 <div id="catcher"></div>
+<button id="kb" aria-label="遙控器"></button>
 
 <style>
 #weather{position:fixed;inset:0;z-index:3;background:linear-gradient(160deg,#0b3a6b 0%,#0a2747 55%,#071a30 100%);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:3vw;padding:5vh 4vw 4vh}
@@ -78,7 +84,7 @@ body.compat #catcher{display:none}
 </section>
 
 <style>
-#banner{position:fixed;left:3vw;right:3vw;bottom:5vh;z-index:20;display:flex;align-items:center;gap:2vw;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:2vh 2.2vw;transition:opacity .25s}
+#banner{position:fixed;left:3vw;right:30vw;bottom:2.5vh;max-height:17vh;z-index:20;display:flex;align-items:center;gap:2vw;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:2vh 2.2vw;transition:opacity .25s}
 #banner.off{opacity:0;pointer-events:none}
 body.compat #banner.off{display:none}
 #bNum{font-size:clamp(44px,6vw,88px);font-weight:900;color:var(--acc);line-height:1;min-width:2ch;text-align:center}
@@ -88,11 +94,11 @@ body.compat #banner.off{display:none}
 .tag.live{background:var(--live)}.tag.list{background:#3a7a3a}.tag.wx{background:#1f6fb5}
 #bClock{margin-left:auto;text-align:right;font-size:clamp(22px,2.4vw,36px);font-weight:700}
 #bClock small{display:block;font-size:.5em;color:var(--dim);font-weight:400}
-#numIn{position:fixed;top:5vh;right:4vw;z-index:30;font-size:clamp(60px,8vw,120px);font-weight:900;color:var(--acc);text-shadow:0 4px 18px #000}
-#vol{position:fixed;top:6vh;left:0;right:0;margin:auto;width:fit-content;z-index:30;background:var(--panel);border-radius:40px;padding:12px 24px;display:flex;align-items:center;gap:14px;font-weight:700}
-#vol i{display:block;width:30vw;max-width:360px;height:10px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
+#numIn{position:fixed;bottom:3vh;right:3vw;width:24vw;text-align:center;z-index:30;font-size:clamp(50px,7vw,100px);line-height:1;font-weight:900;color:var(--acc);text-shadow:0 4px 18px #000}
+#vol{position:fixed;bottom:7vh;right:3vw;width:24vw;justify-content:center;z-index:30;background:var(--panel);border-radius:40px;padding:12px 24px;display:flex;align-items:center;gap:14px;font-weight:700}
+#vol i{display:block;width:12vw;height:10px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
 #vol i b{display:block;height:100%;background:var(--acc)}
-#toast{position:fixed;top:5vh;left:4vw;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 18px;max-width:60vw}
+#toast{position:fixed;bottom:3vh;right:3vw;width:24vw;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 18px;font-size:clamp(14px,1.3vw,20px)}
 </style>
 <div id="banner" class="off">
   <div id="bNum">--</div>
@@ -104,7 +110,8 @@ body.compat #banner.off{display:none}
 <div id="toast" class="hide"></div>
 
 <style>
-#guide{position:fixed;inset:0;z-index:40;background:linear-gradient(90deg,rgba(4,6,12,.96) 0%,rgba(4,6,12,.9) 55%,rgba(4,6,12,.55) 100%);display:grid;grid-template-columns:minmax(0,15vw) minmax(0,46vw) 1fr;gap:2vw;padding:5vh 3vw}
+#guide{position:fixed;inset:0;z-index:40;background:linear-gradient(90deg,rgba(4,6,12,.96) 0%,rgba(4,6,12,.9) 55%,rgba(4,6,12,.55) 100%);display:grid;grid-template-columns:minmax(0,13vw) minmax(0,36vw) minmax(0,41vw);gap:2vw;padding:5vh 3vw}
+.pv{height:23.06vw;margin-bottom:2vh}
 #guide h2{margin:0 0 2vh;font-size:clamp(24px,2.6vw,38px);font-weight:900}
 .cats{display:flex;flex-direction:column;gap:.8vh}
 .cat{padding:1.2vh 1vw;border-radius:10px;font-weight:700;font-size:clamp(16px,1.6vw,24px);color:var(--dim);cursor:pointer}
@@ -122,13 +129,16 @@ body.compat #banner.off{display:none}
 .ghelp{color:var(--dim);font-size:clamp(13px,1.15vw,17px);align-self:end;line-height:1.8}
 .ghelp kbd{display:inline-block;min-width:1.8em;text-align:center;border:1px solid var(--line);border-radius:6px;padding:0 .4em;margin-right:.3em;color:var(--ink)}
 #gClock{font-size:clamp(28px,3vw,46px);font-weight:900;margin-bottom:1vh}
-.gside{display:flex;flex-direction:column;justify-content:space-between}
+.gside{display:flex;flex-direction:column}
+.gside .ghelp{margin-top:auto}
+#gKey{color:var(--dim);font-size:13px;margin-top:6px}
 @media(max-width:800px){#guide{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;overflow:auto}.cats{flex-direction:row;flex-wrap:wrap}.gside{display:none}}
 </style>
 <section id="guide" class="hide" aria-label="頻道表">
   <div><h2>頻道表</h2><div class="cats" id="cats"></div></div>
   <div class="chs"><h2 id="gCat">&nbsp;</h2><div id="chList"></div></div>
   <div class="gside">
+    <div class="pv"></div>
     <div><div id="gClock"></div><div id="gDate" style="color:var(--dim)"></div></div>
     <div class="ghelp">
       <div><kbd>▲</kbd><kbd>▼</kbd>選台</div>
@@ -137,6 +147,7 @@ body.compat #banner.off{display:none}
       <div><kbd>返回</kbd>關閉</div>
       <div>看電視時：<kbd>▲▼</kbd>換台 <kbd>0-9</kbd>直接輸入台號 <kbd>返回</kbd>回上一台</div>
       <div><kbd>◀▶</kbd>直播台調音量・輪播台換上一集／下一集・氣象台換縣市</div>
+      <div id="gKey"></div>
     </div>
   </div>
 </section>
@@ -571,7 +582,7 @@ function openSetup() {
   renderSetup();
   setTimeout(() => $("sCompat").focus(), 50);
 }
-function closeSetup() { $("setup").classList.add("hide"); buildChannels(); const i = CH.findIndex(c => cur && c.n === cur.n); if (i >= 0) curIdx = i; }
+function closeSetup() { $("setup").classList.add("hide"); setTimeout(refocus, 0); buildChannels(); const i = CH.findIndex(c => cur && c.n === cur.n); if (i >= 0) curIdx = i; }
 function srcText(c) { return c.type === "weather" ? "（內建）" : c.type === "list" ? "https://www.youtube.com/playlist?list=" + c.list : c.v ? "https://www.youtube.com/watch?v=" + c.v : c.ch || ""; }
 function renderSetup() {
   const all = new Map();
@@ -676,7 +687,8 @@ setInterval(() => { if (cur && cur.type === "weather") loadWeather(true); }, 30 
 
 /* ===== 遙控器與鍵盤 ===== */
 function keyName(e) {
-  const k = e.key;
+  const k = e.key, kc = e.keyCode;
+  if (kc === 23 || kc === 66 || kc === 13) return "ok";
   if (k === "ArrowUp" || k === "PageUp" || k === "ChannelUp" || k === "+") return "up";
   if (k === "ArrowDown" || k === "PageDown" || k === "ChannelDown" || k === "-") return "down";
   if (k === "ArrowLeft" || k === "AudioVolumeDown") return "left";
@@ -710,7 +722,9 @@ function action(k) {
 window.addEventListener("keydown", e => {
   const inField = /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "");
   if (inField && e.key !== "Escape") return;
-  const k = keyName(e); if (!k) return;
+  const k = keyName(e);
+  lastKey = (e.key || "?") + " / " + e.keyCode;
+  if (!k) { const g = document.getElementById("gKey"); if (g) g.textContent = "最後按鍵：" + lastKey; return; }
   if (!$("setup").classList.contains("hide") && k !== "back") return;
   e.preventDefault(); action(k);
 });
@@ -731,6 +745,22 @@ $("ctrl").addEventListener("click", e => {
 });
 $("noise").addEventListener("click", e => { if (!e.target.closest("a")) showCtrl(); });
 
+/* ===== 影片讓位：介面出現時縮小或藏起影片 ===== */
+let lastKey = "";
+function syncLayout() {
+  const vis = id => !$(id).classList.contains("hide");
+  const guide = vis("guide"), hideV = vis("setup") || vis("noise");
+  const osd = !$("banner").classList.contains("off") || vis("vol") || vis("toast") || vis("numIn") || vis("ctrl");
+  document.body.classList.toggle("mGuide", guide && !hideV);
+  document.body.classList.toggle("mHide", hideV);
+  document.body.classList.toggle("mOsd", osd && !guide && !hideV);
+}
+new MutationObserver(syncLayout).observe(document.body, {subtree:true, attributes:true, attributeFilter:["class"]});
+/* 有些遙控器的 OK 鍵在 Chrome 裡是「點一下」而不是 Enter 鍵 */
+$("kb").addEventListener("click", e => { if (e.detail === 0) { if (!started) start(); else action("ok"); } refocus(); });
+function refocus() { if ($("setup").classList.contains("hide")) { try { $("kb").focus({preventScroll:true}); } catch (x) {} } }
+document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) refocus(); }, 0));
+
 /* ===== 開機 ===== */
 function start() {
   if (started) return; started = true;
@@ -738,6 +768,7 @@ function start() {
   try { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {}
   const i = CH.findIndex(c => c.n === S.last);
   tune(i >= 0 ? i : 0, true);
+  refocus();
 }
 $("start").addEventListener("click", start);
 setInterval(saveProgress, 15000);
