@@ -157,10 +157,10 @@ body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#ff
     <div class="ghelp">
       <div><kbd>▲</kbd><kbd>▼</kbd>選台</div>
       <div><kbd>◀</kbd><kbd>▶</kbd>換分類</div>
-      <div><kbd>OK</kbd>收看</div>
-      <div><kbd>返回</kbd>關閉</div>
-      <div>看電視時：<kbd>▲▼</kbd>換台 <kbd>0-9</kbd>直接輸入台號 <kbd>返回</kbd>回上一台</div>
-      <div><kbd>◀▶</kbd>直播台調音量・輪播台換上一集／下一集・氣象台換縣市</div>
+      <div><kbd>OK</kbd>收看（在正在收看的台按 OK＝關閉頻道表）</div>
+      <div>20 秒沒操作會自動關閉</div>
+      <div>看電視時：<kbd>▲▼</kbd>換台 <kbd>OK</kbd>頻道表</div>
+      <div><kbd>◀▶</kbd>輪播台換上一集／下一集・氣象台換縣市</div>
     </div>
   </div>
 </section>
@@ -218,7 +218,7 @@ body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#ff
     <h1>家用網頁電視</h1>
     <p>新聞・氣象・卡通・動畫・綜藝・戲劇・電影，用遙控器轉台</p>
     <div class="go">按 OK 開始收看</div>
-    <p style="font-size:15px;margin-top:4vh">▲▼ 換台　◀▶ 音量／換集　OK 頻道表　數字鍵直接選台　返回鍵回上一台</p>
+    <p style="font-size:15px;margin-top:4vh">▲▼ 換台　◀▶ 換集　OK 頻道表</p>
   </div>
 </div>
 
@@ -245,16 +245,13 @@ const DEFAULTS = [
   {n:14, name:"三立財經",        cat:"新聞", type:"live", v:"pF507BLtbqU"},
   {n:20, name:"氣象台",          cat:"氣象", type:"weather"},
   {n:21, name:"華視防災氣象",    cat:"氣象", type:"live", v:"KMMHw8rllic"},
-  {n:30, name:"湯姆貓與傑利鼠",  cat:"卡通", type:"live", v:"400k2SKoeh4", sub:"華納經典 1940–70 年代"},
-  {n:31, name:"湯姆貓 TV",       cat:"卡通", type:"live", v:"GEw3m4xvct4", sub:"Boomerang"},
-  {n:32, name:"華納卡通馬拉松",  cat:"卡通", type:"live", v:"PKyeQMwQUWA", sub:"樂一通・史酷比・湯姆貓"},
-  {n:33, name:"Bluey 布麗",      cat:"卡通", type:"live", v:"RHUauMcYlX0", sub:"英語"},
-  {n:34, name:"木棉花闔家歡",    cat:"卡通", type:"list", list:"UUCPYSMEnbeepGM7RU6qxyUA", sub:"闔家歡動畫隨機輪播"},
-  {n:35, name:"木棉花動畫",      cat:"卡通", type:"list", list:"UUgdwtyqBunlRb-i-7PnCssQ", sub:"含蠟筆小新最新集數"},
-  {n:36, name:"蠟筆小新",        cat:"卡通", type:"list", list:"PL12UaAf_xzfqMlS9TIr-OzhX6pkOyKGVm", alt:"UUgdwtyqBunlRb-i-7PnCssQ", sub:"木棉花 TV 版"},
-  {n:37, name:"豆豆先生",        cat:"卡通", type:"list", list:"UUkAGrHCLFmlK3H2kd6isipg", sub:"官方頻道輪播"},
-  {n:38, name:"哆啦A夢",         cat:"卡通", type:"list", list:"PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ", lists:["PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ","PLVPjn-EsjIWs","PLP1Efi9opMck"], sub:"國語 TV 版隨機播"},
-  {n:39, name:"我們這一家",      cat:"卡通", type:"list", list:"PLfXNnmFCno2E", lists:["PLfXNnmFCno2E","PLBe8dtHgjhh8"], sub:"含新我們這一家・隨機播"},
+  {n:30, name:"蠟筆小新",        cat:"卡通", type:"list", list:"PL12UaAf_xzfqMlS9TIr-OzhX6pkOyKGVm", sub:"木棉花 TV 版"},
+  {n:31, name:"豆豆先生",        cat:"卡通", type:"list", list:"UUkAGrHCLFmlK3H2kd6isipg", sub:"官方頻道"},
+  {n:32, name:"哆啦A夢 231～330", cat:"卡通", type:"list", list:"PLVPjn-EsjIWs", sub:"國語 TV 版"},
+  {n:33, name:"哆啦A夢 431～530", cat:"卡通", type:"list", list:"PLP1Efi9opMck", sub:"國語 TV 版"},
+  {n:34, name:"哆啦A夢 小單元",  cat:"卡通", type:"list", list:"PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ"},
+  {n:35, name:"我們這一家",      cat:"卡通", type:"list", list:"PLfXNnmFCno2E"},
+  {n:36, name:"新我們這一家",    cat:"卡通", type:"list", list:"PLBe8dtHgjhh8"},
   /* 動畫：ord = 依集數順序播放（第一次從第 1 集開始），之後接著上次進度 */
   {n:60, name:"暗殺教室",        cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuVqLqRE6KVW49q-SWXRXUel", sub:"全集"},
   {n:61, name:"魔導少年",        cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuV5YgOxspHVEBo_YT_LF7jd"},
@@ -312,7 +309,7 @@ const KEY = "webtv1";
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { S = {}; }
 S.edits = S.edits || {}; S.added = S.added || []; S.hidden = S.hidden || []; S.prog = S.prog || {};
-if (typeof S.vol !== "number") S.vol = 70;
+S.vol = 100; /* 音量交給遙控器的音量鍵 */
 if (typeof S.city !== "number") S.city = 0;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 delete S.compat;
@@ -560,7 +557,7 @@ function openGuide() {
   const list = CH.filter(c => c.cat === cs[gCat]);
   gSel = Math.max(0, list.findIndex(c => cur && c.n === cur.n));
   gFocus = "list";
-  $("guide").classList.remove("hide"); $("banner").classList.add("off");
+  $("guide").classList.remove("hide"); $("banner").classList.add("off"); guideIdle();
   renderGuide();
 }
 function closeGuide() { $("guide").classList.add("hide"); }
@@ -581,7 +578,7 @@ function guideKey(k) {
   else if (k === "down") { gSel = Math.min(list.length - 1, gSel + 1); }
   else if (k === "left") { gCat = (gCat - 1 + cs.length) % cs.length; gSel = 0; }
   else if (k === "right") { gCat = (gCat + 1) % cs.length; gSel = 0; }
-  else if (k === "ok") { if (cs[gCat] === "設定") { closeGuide(); openSetup(); return; } const c = list[gSel]; closeGuide(); if (c) tuneNum(c.n); return; }
+  else if (k === "ok") { if (cs[gCat] === "設定") { closeGuide(); openSetup(); return; } const c = list[gSel]; closeGuide(); goFS(); if (c && !(cur && c.n === cur.n)) tuneNum(c.n); return; }
   else if (k === "back") { closeGuide(); return; }
   renderGuide();
 }
@@ -589,7 +586,14 @@ $("cats").addEventListener("click", e => {
   const t = e.target.closest(".cat"); if (!t) return;
   gCat = +t.dataset.i; gSel = 0; renderGuide();
 });
-$("chList").addEventListener("click", e => { const t = e.target.closest(".ch"); if (!t) return; closeGuide(); if (t.dataset.setup) openSetup(); else tuneNum(+t.dataset.n); });
+$("chList").addEventListener("click", e => { const t = e.target.closest(".ch"); if (!t) return; closeGuide(); if (t.dataset.setup) { openSetup(); return; } goFS(); if (!(cur && cur.n === +t.dataset.n)) tuneNum(+t.dataset.n); });
+/* 進入全螢幕（遙控器返回鍵會退出全螢幕，所以每次從頻道表選台都重新進入） */
+function goFS() { try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {} }
+/* 頻道表一段時間沒操作就自動關閉，不必靠返回鍵 */
+let guideIdleT;
+function guideIdle() { clearTimeout(guideIdleT); guideIdleT = setTimeout(() => { if (!$("guide").classList.contains("hide")) closeGuide(); }, 20000); }
+document.addEventListener("keydown", () => { if (!$("guide").classList.contains("hide")) guideIdle(); }, true);
+document.addEventListener("pointermove", () => { if (!$("guide").classList.contains("hide")) guideIdle(); }, true);
 
 /* ===== 設定 ===== */
 function openSetup() {
@@ -707,12 +711,12 @@ function keyName(e) {
   if (kc === 23 || kc === 66 || kc === 13) return "ok";
   if (k === "ArrowUp" || k === "PageUp" || k === "ChannelUp" || k === "+") return "up";
   if (k === "ArrowDown" || k === "PageDown" || k === "ChannelDown" || k === "-") return "down";
-  if (k === "ArrowLeft" || k === "AudioVolumeDown") return "left";
-  if (k === "ArrowRight" || k === "AudioVolumeUp") return "right";
+  if (k === "ArrowLeft") return "left";
+  if (k === "ArrowRight") return "right";
   if (k === "Enter" || k === " " || k === "Select" || k === "OK") return "ok";
   if (k === "Escape" || k === "Backspace" || k === "GoBack" || k === "BrowserBack") return "back";
   if (/^[0-9]$/.test(k)) return "d" + k;
-  if (k === "m" || k === "M" || k === "AudioVolumeMute") return "mute";
+  if (k === "m" || k === "M") return "mute";
   if (k === "g" || k === "G" || k === "Guide" || k === "ContextMenu" || k === "Info") return "guide";
   if (k === "s" || k === "S" || k === "Settings") return "setup";
   if (k === "MediaTrackNext" || k === "MediaFastForward" || k === "]" || k === "n" || k === "N") return "next";
@@ -726,8 +730,8 @@ function action(k) {
   if (!$("guide").classList.contains("hide")) { guideKey(k === "guide" ? "back" : k); return; }
   if (k === "up") tune(curIdx + 1, false, 500);
   else if (k === "down") tune(curIdx - 1, false, 500);
-  else if (k === "left") { cur && cur.type === "weather" ? cityStep(-1) : cur && cur.type === "list" ? epStep(-1) : setVol(-10); }
-  else if (k === "right") { cur && cur.type === "weather" ? cityStep(1) : cur && cur.type === "list" ? epStep(1) : setVol(10); }
+  else if (k === "left") { cur && cur.type === "weather" ? cityStep(-1) : cur && cur.type === "list" ? epStep(-1) : showBanner(); }
+  else if (k === "right") { cur && cur.type === "weather" ? cityStep(1) : cur && cur.type === "list" ? epStep(1) : showBanner(); }
   else if (k === "ok" || k === "guide") openGuide();
   else if (k === "back") { if (lastN != null && CH.some(c => c.n === lastN)) tuneNum(lastN); else showBanner(); }
   else if (k === "mute") toggleMute();
