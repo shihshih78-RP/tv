@@ -21,6 +21,10 @@ button,input,select{font:inherit;color:inherit}
 <style>
 #stage{position:fixed;inset:0;background:transparent}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+/* 除錯開關：網址加 ?t=static,ptr,bare,api0,font0（可組合） */
+body.t-static #stage{position:relative;height:100vh}
+body.t-ptr #stage iframe{pointer-events:auto}
+body.t-bare #banner,body.t-bare #numIn,body.t-bare #vol,body.t-bare #toast,body.t-bare #ctrl,body.t-bare #catcher,body.t-bare #noise{display:none!important}
 #catcher{position:fixed;inset:0;z-index:5}
 body.compat #catcher{display:none}
 #noise{position:fixed;inset:0;z-index:4;display:grid;place-items:center;text-align:center;background:#06080d;padding:24px}
@@ -325,12 +329,19 @@ function parseInput(s) {
 }
 
 /* ===== YouTube 播放器 ===== */
-let ytReady = false, player = null, cur = null, curIdx = 0, lastIdx = null, attempt = 0, muted = false, started = false, playWatch;
+let ytReady = false, player = null, cur = null, curIdx = 0, attempt = 0, muted = false, started = false, playWatch;
 window.onYouTubeIframeAPIReady = () => { ytReady = true; if (started && cur) tune(curIdx, true); };
-(function loadApi() { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
+const SHORT = {"1":"api0,bare,static,ptr,font0", "2":"api0", "3":"bare", "4":"static", "5":"ptr"};
+const qs = location.search.replace(/^\?/, "");
+const T = (SHORT[qs] || new URLSearchParams(location.search).get("t") || "").split(",").filter(Boolean);
+for (const k of T) document.body.classList.add("t-" + k);
+if (T.includes("font0")) for (const l of document.querySelectorAll("link[href*='fonts.g']")) l.remove();
+if (T.length) document.title = "測試：" + T.join("、");
+if (!T.includes("api0")) (function loadApi() { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
 
 function embedUrl(c, mode) {
   const p = new URLSearchParams({autoplay:"1", controls:"0", disablekb:"1", rel:"0", playsinline:"1", iv_load_policy:"3", fs:"0", enablejsapi:"1", origin:location.origin});
+  if (T.includes("api0")) { p.delete("enablejsapi"); p.delete("origin"); }
   if (c.type === "list") {
     const list = c._list || c.list;
     p.set("list", list); p.set("listType", "playlist");
@@ -342,61 +353,85 @@ function embedUrl(c, mode) {
   return "https://www.youtube.com/embed/" + encodeURIComponent(c.v) + "?" + p;
 }
 
+let ctx = null, playerReady = false, lastN = null, loadT;
 function saveProgress() {
-  if (!player || !cur || cur.type !== "list" || typeof player.getPlaylistIndex !== "function") return;
+  const c = ctx && ctx.c;
+  if (!player || !playerReady || !c || c.type !== "list" || typeof player.getPlaylistIndex !== "function") return;
   try {
     const i = player.getPlaylistIndex(), t = player.getCurrentTime();
-    const list = cur._list || cur.list;
-    if (i >= 0) { S.prog[cur.n] = {list, i, t}; save(); }
+    if (i >= 0) { S.prog[c.n] = {list:c._list || c.list, i, t}; save(); }
   } catch (e) {}
 }
 
 function clearStage() {
   clearTimeout(playWatch);
   if (player && player.destroy) { try { player.destroy(); } catch (e) {} }
-  player = null; $("stage").innerHTML = "";
+  player = null; playerReady = false; $("stage").innerHTML = "";
 }
 
 function showNoise(title, msg) { $("noiseT").textContent = title; $("noiseP").innerHTML = msg; $("noise").classList.remove("hide"); }
 function hideNoise() { $("noise").classList.add("hide"); }
 
+/* 只建一個播放器，換台時直接換影片，比每次重建快很多 */
 function load(c, mode) {
-  clearStage(); hideNoise();
-  if (c.type === "weather") { $("weather").classList.remove("hide"); loadWeather(); return; }
-  $("weather").classList.add("hide");
+  saveProgress();
+  if (ctx && ctx.c && ctx.c.n !== c.n) lastN = ctx.c.n;
+  clearTimeout(playWatch); hideNoise();
+  if (c.type === "weather") {
+    if (player && playerReady) { try { player.stopVideo(); } catch (e) {} }
+    $("stage").classList.add("hide"); $("weather").classList.remove("hide");
+    ctx = {c, mode}; loadWeather(); return;
+  }
+  $("weather").classList.add("hide"); $("stage").classList.remove("hide");
+  const pr = S.prog[c.n];
   if (c.type === "list") {
-    const pr = S.prog[c.n];
     if (mode === "alt" && c.alt) c._list = c.alt;
     else if (c.lists && c.lists.length) c._list = (pr && c.lists.includes(pr.list)) ? pr.list : c.lists[Math.floor(Math.random() * c.lists.length)];
     else c._list = c.list;
   }
+  const resume = c.type === "list" && pr && pr.list === c._list;
+  ctx = {c, mode, firstVisit: c.type === "list" && !c.ord && !resume, shuffled:false, fixed:false};
+  if (player && playerReady && mode !== "ch" && (c.type === "list" || c.v)) {
+    try {
+      if (c.type === "list") player.loadPlaylist({list:c._list, listType:"playlist", index:resume ? (pr.i || 0) : 0, startSeconds:resume ? Math.max(0, Math.floor(pr.t || 0) - 3) : 0});
+      else player.loadVideoById(c.v);
+      player.setVolume(S.vol); if (muted) player.mute(); else player.unMute();
+      playWatch = setTimeout(checkPlaying, 5000);
+      return;
+    } catch (e) {}
+  }
+  clearStage();
   const f = document.createElement("iframe");
   f.id = "yt"; f.allow = "autoplay; encrypted-media; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin";
   f.src = embedUrl(c, mode);
   $("stage").appendChild(f);
   if (!ytReady || !window.YT || !YT.Player) return;
-  const firstVisit = c.type === "list" && !c.ord && !(S.prog[c.n] && S.prog[c.n].list === c._list);
-  let shuffled = false;
   player = new YT.Player(f, {events:{
     onReady: e => {
+      playerReady = true;
       try { e.target.setVolume(S.vol); if (muted) e.target.mute(); else e.target.unMute(); e.target.playVideo(); } catch (x) {}
       playWatch = setTimeout(checkPlaying, 4000);
     },
-    onStateChange: e => {
-      if (e.data === 1 || e.data === 3) hideNoise();
-      if (c.type === "list" && e.data === 1) {
-        try { e.target.setLoop(true); } catch (x) {}
-        if (firstVisit && !shuffled) {
-          shuffled = true;
-          const pl = e.target.getPlaylist && e.target.getPlaylist();
-          if (pl && pl.length > 1) { try { e.target.setShuffle(true); e.target.playVideoAt(Math.floor(Math.random() * pl.length)); } catch (x) {} }
-        }
-        setTimeout(() => updateBannerInfo(), 800);
-      }
-      if (c.type === "list" && e.data === 0) saveProgress();
-    },
-    onError: e => onPlayError(c, mode, e.data)
+    onStateChange: onState,
+    onError: e => { if (ctx && ctx.c && ctx.c.type !== "weather") onPlayError(ctx.c, ctx.mode, e.data); }
   }});
+}
+
+function onState(e) {
+  const c = ctx && ctx.c; if (!c) return;
+  if (e.data === 1 || e.data === 3) hideNoise();
+  if (c.type === "list" && e.data === 1) {
+    try { e.target.setLoop(true); } catch (x) {}
+    if (!ctx.fixed) {
+      ctx.fixed = true;
+      if (ctx.firstVisit) {
+        const pl = e.target.getPlaylist && e.target.getPlaylist();
+        if (pl && pl.length > 1) { try { e.target.setShuffle(true); e.target.playVideoAt(Math.floor(Math.random() * pl.length)); } catch (x) {} }
+      } else { try { e.target.setShuffle(false); } catch (x) {} }
+    }
+    setTimeout(() => updateBannerInfo(), 800);
+  }
+  if (c.type === "list" && e.data === 0) saveProgress();
 }
 
 function checkPlaying() {
@@ -420,15 +455,16 @@ function onPlayError(c, mode, code) {
 }
 
 /* ===== 轉台 ===== */
-function tune(i, force) {
+function tune(i, force, delay) {
   if (!CH.length) return;
   i = (i + CH.length) % CH.length;
-  if (!force && cur && CH[i].n === cur.n) { showBanner(); return; }
-  saveProgress();
-  if (cur && !force) lastIdx = curIdx;
+  if (!force && cur && CH[i].n === cur.n && !delay) { showBanner(); return; }
   curIdx = i; cur = CH[i]; attempt = 0;
   S.last = cur.n; save();
-  load(cur);
+  clearTimeout(loadT);
+  const target = cur;
+  if (delay) loadT = setTimeout(() => { if (!ctx || ctx.c !== target) load(target); }, delay);
+  else load(cur);
   showBanner();
 }
 function tuneNum(n) { const i = CH.findIndex(c => c.n === n); if (i >= 0) tune(i); else toast("沒有第 " + n + " 台"); }
@@ -659,12 +695,12 @@ function action(k) {
   if (muted && player && k !== "mute" && S.vol > 0) { try { player.unMute(); player.setVolume(S.vol); muted = false; } catch (e) {} }
   if (!$("setup").classList.contains("hide")) { if (k === "back") closeSetup(); return; }
   if (!$("guide").classList.contains("hide")) { guideKey(k === "guide" ? "back" : k); return; }
-  if (k === "up") tune(curIdx + 1);
-  else if (k === "down") tune(curIdx - 1);
+  if (k === "up") tune(curIdx + 1, false, 500);
+  else if (k === "down") tune(curIdx - 1, false, 500);
   else if (k === "left") { cur && cur.type === "weather" ? cityStep(-1) : cur && cur.type === "list" ? epStep(-1) : setVol(-10); }
   else if (k === "right") { cur && cur.type === "weather" ? cityStep(1) : cur && cur.type === "list" ? epStep(1) : setVol(10); }
   else if (k === "ok" || k === "guide") openGuide();
-  else if (k === "back") { if (lastIdx != null && CH[lastIdx]) { const l = lastIdx; tune(l); } else showBanner(); }
+  else if (k === "back") { if (lastN != null && CH.some(c => c.n === lastN)) tuneNum(lastN); else showBanner(); }
   else if (k === "mute") toggleMute();
   else if (k === "setup") openSetup();
   else if (k === "next" || k === "prev") epStep(k === "next" ? 1 : -1);
