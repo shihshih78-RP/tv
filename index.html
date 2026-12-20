@@ -115,7 +115,7 @@ body.cur #zL:hover,body.cur #zR:hover,#zL.flash,#zR.flash{opacity:1}
 <div id="toast" class="hide"></div>
 
 <style>
-#guide{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:linear-gradient(90deg,rgba(4,6,12,.96) 0%,rgba(4,6,12,.9) 55%,rgba(4,6,12,.55) 100%);display:grid;grid-template-columns:minmax(0,15vw) minmax(0,46vw) 1fr;gap:2vw;padding:5vh 3vw}
+#guide{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:linear-gradient(90deg,rgba(4,6,12,.96) 0%,rgba(4,6,12,.9) 55%,rgba(4,6,12,.55) 100%);display:grid;grid-template-columns:minmax(0,12vw) minmax(0,56vw) 1fr;gap:2vw;padding:5vh 3vw}
 #guide h2{margin:0 0 2vh;font-size:clamp(24px,2.6vw,38px);font-weight:900}
 .cats{display:flex;flex-direction:column;gap:.8vh}
 .cat{padding:1.2vh 1vw;border-radius:10px;font-weight:700;font-size:clamp(16px,1.6vw,24px);color:var(--dim);cursor:pointer}
@@ -144,11 +144,16 @@ body.cur .ep:hover{background:rgba(45,108,255,.55)}
 .ghelp{color:var(--dim);font-size:clamp(13px,1.15vw,17px);align-self:end;line-height:1.8}
 .ghelp kbd{display:inline-block;min-width:1.8em;text-align:center;border:1px solid var(--line);border-radius:6px;padding:0 .4em;margin-right:.3em;color:var(--ink)}
 #gClock{font-size:clamp(28px,3vw,46px);font-weight:900;margin-bottom:1vh}
-.gside{display:flex;flex-direction:column;justify-content:space-between}
+.gside{display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow-y:auto;gap:1.5vh}
 #gBtns{display:none;flex-wrap:wrap;margin-top:2vh}
 #gBtns button{background:#1d2840;border:1px solid #3a4a6a;border-radius:12px;min-height:56px;padding:0 18px;margin:0 10px 10px 0;font-weight:700;font-size:clamp(15px,1.4vw,22px);cursor:pointer}
 #gBtns button:hover{background:var(--sel)}
 body.cur #gBtns{display:flex}
+body.cur #gBtns button{min-height:44px}
+#gMini{display:flex;gap:1.2vw;margin-top:2vh}
+#gMini button{width:clamp(64px,6vw,110px);height:clamp(64px,6vw,110px);border-radius:50%;background:#1d2840;border:2px solid #3a4a6a;font-size:clamp(28px,3vw,52px);line-height:1;cursor:pointer;padding:0}
+#gMini button:hover{background:var(--sel)}
+body.cur #gMini{margin-bottom:1vh}
 body.cur .ghelp{display:none}
 .chelp{display:none;color:var(--dim);font-size:clamp(13px,1.15vw,17px);line-height:1.8;margin-top:auto}
 body.cur .chelp{display:block}
@@ -163,8 +168,9 @@ body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#ff
   <div class="chs"><h2 id="gCat">&nbsp;</h2><div id="chList"></div></div>
   <div class="gside">
     <div><div id="gClock"></div><div id="gDate" style="color:var(--dim)"></div>
-      <div id="gBtns"><button data-g="close">✕ 關閉頻道表</button><button data-g="prev">⏮ 上一集</button><button data-g="next">下一集 ⏭</button><button data-g="back">⏪ 倒退5分</button><button data-g="pause">⏯ 暫停/播放</button><button data-g="fwd">快進5分 ⏩</button></div></div>
-    <div class="chelp">游標模式：<br>・畫面右側點一下＝下一台，左側＝上一台（游標停著連按 OK 就能一直轉）<br>・點畫面中間＝打開頻道表<br>・返回鍵＝關閉頻道表／回上一台</div>
+      <div id="gMini"><button data-g="back" title="倒退5分">⏪</button><button data-g="pause" title="暫停/播放">⏯</button><button data-g="fwd" title="快進5分">⏩</button></div>
+      <div id="gBtns"><button data-g="close">✕ 關閉頻道表</button><button data-g="prev">⏮ 上一集</button><button data-g="next">下一集 ⏭</button></div></div>
+    <div class="chelp">游標模式：點畫面右側＝下一台、左側＝上一台、中間＝頻道表</div>
     <div class="ghelp">
       <div><kbd>▲</kbd><kbd>▼</kbd>選台</div>
       <div><kbd>◀</kbd>回到分類欄（再用 <kbd>▲▼</kbd> 換分類）</div>
@@ -888,6 +894,12 @@ function zone(id, d) {
   });
 }
 zone("zL", -1); zone("zR", 1);
+$("gMini").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const g = b.dataset.g;
+  if (g === "pause") togglePause(); else seekBy(g === "fwd" ? 300 : -300);
+  b.blur();
+});
 $("gBtns").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const g = b.dataset.g;
