@@ -265,9 +265,9 @@ const DEFAULTS = [
   {n:35, name:"我們這一家",      cat:"卡通", type:"list", list:"PLfXNnmFCno2E"},
   {n:36, name:"新我們這一家",    cat:"卡通", type:"list", list:"PLBe8dtHgjhh8"},
   /* 動畫：ord = 依集數順序播放（第一次從第 1 集開始），之後接著上次進度 */
-  {n:60, name:"暗殺教室",        cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuVqLqRE6KVW49q-SWXRXUel", sub:"全集"},
+  {n:60, name:"暗殺教室",        cat:"動畫", type:"list", ord:true, list:"PLX9pMf3VLkCo", sub:"S1–S2"},
   {n:61, name:"魔導少年",        cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuV5YgOxspHVEBo_YT_LF7jd"},
-  {n:62, name:"間諜家家酒",      cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuVOj3N8m6y4RuGVILeB65CZ"},
+  {n:62, name:"間諜家家酒",      cat:"動畫", type:"list", ord:true, list:"PLMVg6BTvAvhI", sub:"S1–S3・日語"},
   {n:63, name:"咒術迴戰",        cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRQ8uw87T208L_9jvg3P_Eg", sub:"第一季"},
   {n:64, name:"咒術迴戰 第二季", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQqIjL_YY5zjtxGZ2F9ouO-"},
   {n:65, name:"鏈鋸人",          cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRhXcG16dq0stqG3-CCofvV"},
@@ -291,6 +291,9 @@ const DEFAULTS = [
   {n:83, name:"我內心的糟糕念頭", cat:"動畫", type:"list", ord:true, list:"PLSRblr7wO0OU", sub:"Ani-One"},
   {n:84, name:"偽戀",            cat:"動畫", type:"list", ord:true, list:"PLI7PPkKpKFdE", sub:"Ani-One"},
   {n:85, name:"BLEACH 死神",     cat:"動畫", type:"list", ord:true, list:"PLTlV84xZt4mI", sub:"Ani-One"},
+  {n:86, name:"路人超能100",     cat:"動畫", type:"list", ord:true, list:"PLNJvc27EkJuc", sub:"S1–S3"},
+  {n:87, name:"獵人 HUNTER×HUNTER", cat:"動畫", type:"list", ord:true, list:"PL12UaAf_xzfpKcfwYnYgUHeofmq2jRvv8"},
+  {n:88, name:"工作細胞",        cat:"動畫", type:"list", ord:true, list:"PL12UaAf_xzfpFCbZNecV9mBtcXeeCGR8W"},
   /* 電影 */
   {n:90, name:"蠟筆小新電影院",  cat:"電影", type:"list", list:"PLDfDiflGwSuVs0hRi_ireCbxNtEYDPDVx", sub:"劇場版隨機播"},
   {n:91, name:"我們這一家電影版", cat:"電影", type:"list", list:"PLDfDiflGwSuWikD-8PbvX22Vu04G0DY3b"},
@@ -452,6 +455,7 @@ function onState(e) {
     return;
   }
   if (e.data === 1 || e.data === 3) hideNoise();
+  if (e.data === 1) ctx.skips = 0;
   if (c.type === "list" && e.data === 1) {
     try { e.target.setLoop(true); } catch (x) {}
     if (!ctx.fixed) { ctx.fixed = true; try { e.target.setShuffle(false); } catch (x) {} }
@@ -492,6 +496,13 @@ function clearAutoMute() {
 document.addEventListener("pointerdown", clearAutoMute, true);
 
 function onPlayError(c, mode, code) {
+  /* 輪播台：清單裡有被刪除或不公開的集數時，自動跳下一集；連續 8 集都失敗才算訊號中斷 */
+  if (c.type === "list" && ctx && ctx.c === c && player && (ctx.skips || 0) < 8) {
+    ctx.skips = (ctx.skips || 0) + 1;
+    toast("這一集無法播放，自動跳到下一集", 2500);
+    try { if (ctx.randomStart) { ctx.randomStart = false; } player.nextVideo(); player.playVideo(); } catch (e) {}
+    return;
+  }
   if (c.type === "live" && mode !== "ch" && c.ch) { toast("直播網址可能已更換，改抓頻道目前的直播…"); load(c, "ch"); return; }
   if (c.type === "list" && mode !== "alt" && c.alt) { load(c, "alt"); return; }
   const why = (code === 101 || code === 150) ? "這個頻道不允許在其他網頁播放，或只限部分地區收看。"
