@@ -19,9 +19,10 @@ button,input,select{font:inherit;color:inherit}
 <body>
 
 <style>
-#stage{position:fixed;inset:0;background:#000}
+#stage{position:fixed;inset:0;background:transparent}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 #catcher{position:fixed;inset:0;z-index:5}
+body.compat #catcher{display:none}
 #noise{position:fixed;inset:0;z-index:4;display:grid;place-items:center;text-align:center;background:#06080d;padding:24px}
 #noise h2{font-size:clamp(28px,4vw,48px);margin:0 0 8px}
 #noise p{color:var(--dim);margin:4px 0;max-width:40em}
@@ -72,8 +73,9 @@ button,input,select{font:inherit;color:inherit}
 </section>
 
 <style>
-#banner{position:fixed;left:3vw;right:3vw;bottom:5vh;z-index:20;display:flex;align-items:center;gap:2vw;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:2vh 2.2vw;backdrop-filter:blur(8px);transition:opacity .25s,transform .25s}
-#banner.off{opacity:0;transform:translateY(20px);pointer-events:none}
+#banner{position:fixed;left:3vw;right:3vw;bottom:5vh;z-index:20;display:flex;align-items:center;gap:2vw;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:2vh 2.2vw;transition:opacity .25s}
+#banner.off{opacity:0;pointer-events:none}
+body.compat #banner.off{display:none}
 #bNum{font-size:clamp(44px,6vw,88px);font-weight:900;color:var(--acc);line-height:1;min-width:2ch;text-align:center}
 #bName{font-size:clamp(24px,3vw,42px);font-weight:900;line-height:1.1}
 #bInfo{color:var(--dim);font-size:clamp(14px,1.4vw,20px);margin-top:.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -82,7 +84,7 @@ button,input,select{font:inherit;color:inherit}
 #bClock{margin-left:auto;text-align:right;font-size:clamp(22px,2.4vw,36px);font-weight:700}
 #bClock small{display:block;font-size:.5em;color:var(--dim);font-weight:400}
 #numIn{position:fixed;top:5vh;right:4vw;z-index:30;font-size:clamp(60px,8vw,120px);font-weight:900;color:var(--acc);text-shadow:0 4px 18px #000}
-#vol{position:fixed;top:6vh;left:50%;transform:translateX(-50%);z-index:30;background:var(--panel);border-radius:40px;padding:12px 24px;display:flex;align-items:center;gap:14px;font-weight:700}
+#vol{position:fixed;top:6vh;left:0;right:0;margin:auto;width:fit-content;z-index:30;background:var(--panel);border-radius:40px;padding:12px 24px;display:flex;align-items:center;gap:14px;font-weight:700}
 #vol i{display:block;width:30vw;max-width:360px;height:10px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
 #vol i b{display:block;height:100%;background:var(--acc)}
 #toast{position:fixed;top:5vh;left:4vw;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 18px;max-width:60vw}
@@ -150,7 +152,7 @@ button,input,select{font:inherit;color:inherit}
 <section id="setup" class="hide" aria-label="頻道設定">
   <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
     <h2>頻道設定</h2>
-    <div style="display:flex;gap:10px"><button class="btn" id="sReset">全部恢復預設</button><button class="btn pri" id="sClose">完成</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="sCompat">相容模式：關</button><button class="btn" id="sReset">全部恢復預設</button><button class="btn pri" id="sClose">完成</button></div>
   </div>
   <p>某一台訊號中斷，通常是電視台換了直播網址。在 YouTube 打開那一台目前的直播，複製網址貼進來再按「儲存」就好。也可以貼播放清單網址（含 list=），或頻道 ID（UC 開頭）。設定只存在這台裝置的瀏覽器裡。</p>
   <h2 style="font-size:22px">新增頻道</h2>
@@ -165,7 +167,7 @@ button,input,select{font:inherit;color:inherit}
 </section>
 
 <style>
-#ctrl{position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);z-index:35;display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+#ctrl{position:fixed;left:0;right:0;margin:auto;width:fit-content;bottom:3vh;z-index:35;display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
 #ctrl button{background:#1d2840;border:0;border-radius:10px;min-width:64px;min-height:52px;padding:0 14px;font-weight:700;cursor:pointer}
 #start{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 40%,#16233d 0%,#05070c 70%);cursor:pointer}
 #start h1{font-size:clamp(40px,6vw,84px);font-weight:900;margin:0;line-height:1.05}
@@ -285,6 +287,12 @@ S.edits = S.edits || {}; S.added = S.added || []; S.hidden = S.hidden || []; S.p
 if (typeof S.vol !== "number") S.vol = 70;
 if (typeof S.city !== "number") S.city = 0;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function applyCompat() {
+  const on = !!S.compat || /[?&]compat/.test(location.search);
+  document.body.classList.toggle("compat", on);
+  const b = document.getElementById("sCompat"); if (b) b.textContent = "相容模式：" + (on ? "開" : "關");
+}
+applyCompat();
 
 let CH = [];
 function buildChannels() {
@@ -481,7 +489,7 @@ function digit(d) {
 
 /* ===== 頻道表 ===== */
 let gCat = 0, gSel = 0, gFocus = "list";
-function catsWithChannels() { return CATS.filter(k => CH.some(c => c.cat === k)); }
+function catsWithChannels() { return CATS.filter(k => CH.some(c => c.cat === k)).concat(["設定"]); }
 function openGuide() {
   const cs = catsWithChannels();
   gCat = Math.max(0, cs.indexOf(cur ? cur.cat : cs[0]));
@@ -495,9 +503,10 @@ function closeGuide() { $("guide").classList.add("hide"); }
 function renderGuide() {
   const cs = catsWithChannels();
   $("cats").innerHTML = cs.map((k, i) => "<div class='cat" + (i === gCat ? " on" : "") + (i === gCat && gFocus === "cat" ? " focus" : "") + "' data-i='" + i + "'>" + esc(k) + "</div>").join("")
-    + "<div class='cat' data-setup='1'>設定</div>";
+    ;
   const list = CH.filter(c => c.cat === cs[gCat]);
   $("gCat").textContent = cs[gCat] || "";
+  if (cs[gCat] === "設定") { $("chList").innerHTML = "<div class='ch" + (gFocus === "list" ? " focus" : "") + "' data-setup='1'><span class='n'>⚙</span><span class='t'>開啟頻道設定<small>新增頻道・更新網址・相容模式</small></span><span></span></div>"; $("gClock").textContent = clockText(); $("gDate").textContent = dateText(); return; }
   $("chList").innerHTML = list.map((c, i) => "<div class='ch" + (i === gSel && gFocus === "list" ? " focus" : "") + (cur && c.n === cur.n ? " now" : "") + "' data-n='" + c.n + "'><span class='n'>" + c.n + "</span><span class='t'>" + esc(c.name) + (c.sub ? "<small>" + esc(c.sub) + "</small>" : "") + "</span><span class='tag " + (c.type === "live" ? "live'>直播" : c.type === "list" ? "list'>輪播" : "wx'>氣象") + "</span></div>").join("");
   const el = $("chList").querySelector(".focus"); if (el) el.scrollIntoView({block:"nearest"});
   $("gClock").textContent = clockText(); $("gDate").textContent = dateText();
@@ -508,22 +517,22 @@ function guideKey(k) {
   else if (k === "down") { gSel = Math.min(list.length - 1, gSel + 1); }
   else if (k === "left") { gCat = (gCat - 1 + cs.length) % cs.length; gSel = 0; }
   else if (k === "right") { gCat = (gCat + 1) % cs.length; gSel = 0; }
-  else if (k === "ok") { const c = list[gSel]; closeGuide(); if (c) tuneNum(c.n); return; }
+  else if (k === "ok") { if (cs[gCat] === "設定") { closeGuide(); openSetup(); return; } const c = list[gSel]; closeGuide(); if (c) tuneNum(c.n); return; }
   else if (k === "back") { closeGuide(); return; }
   renderGuide();
 }
 $("cats").addEventListener("click", e => {
   const t = e.target.closest(".cat"); if (!t) return;
-  if (t.dataset.setup) { closeGuide(); openSetup(); return; }
   gCat = +t.dataset.i; gSel = 0; renderGuide();
 });
-$("chList").addEventListener("click", e => { const t = e.target.closest(".ch"); if (!t) return; closeGuide(); tuneNum(+t.dataset.n); });
+$("chList").addEventListener("click", e => { const t = e.target.closest(".ch"); if (!t) return; closeGuide(); if (t.dataset.setup) openSetup(); else tuneNum(+t.dataset.n); });
 
 /* ===== 設定 ===== */
 function openSetup() {
   $("setup").classList.remove("hide"); $("banner").classList.add("off");
   $("aCat").innerHTML = CATS.map(k => "<option>" + esc(k) + "</option>").join("");
   renderSetup();
+  setTimeout(() => $("sCompat").focus(), 50);
 }
 function closeSetup() { $("setup").classList.add("hide"); buildChannels(); const i = CH.findIndex(c => cur && c.n === cur.n); if (i >= 0) curIdx = i; }
 function srcText(c) { return c.type === "weather" ? "（內建）" : c.type === "list" ? "https://www.youtube.com/playlist?list=" + c.list : c.v ? "https://www.youtube.com/watch?v=" + c.v : c.ch || ""; }
@@ -565,6 +574,7 @@ $("aAdd").addEventListener("click", () => {
   save(); $("aNum").value = $("aName").value = $("aUrl").value = ""; renderSetup(); toast("已新增第 " + n + " 台：" + name);
 });
 $("sClose").addEventListener("click", closeSetup);
+$("sCompat").addEventListener("click", () => { S.compat = !S.compat; save(); applyCompat(); toast(S.compat ? "已開啟相容模式（投影機沒畫面時用）" : "已關閉相容模式"); if (cur) tune(curIdx, true); });
 $("sReset").addEventListener("click", () => {
   if ($("sReset").dataset.armed) { S.edits = {}; S.added = []; S.hidden = []; S.prog = {}; save(); renderSetup(); toast("已恢復預設頻道表"); delete $("sReset").dataset.armed; $("sReset").textContent = "全部恢復預設"; }
   else { $("sReset").dataset.armed = "1"; $("sReset").textContent = "再按一次確認"; setTimeout(() => { delete $("sReset").dataset.armed; $("sReset").textContent = "全部恢復預設"; }, 4000); }
@@ -664,6 +674,7 @@ window.addEventListener("keydown", e => {
   const inField = /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "");
   if (inField && e.key !== "Escape") return;
   const k = keyName(e); if (!k) return;
+  if (!$("setup").classList.contains("hide") && k !== "back") return;
   e.preventDefault(); action(k);
 });
 /* 遙控器的「返回」在 Chrome 會變成上一頁：攔下來當作返回鍵 */
