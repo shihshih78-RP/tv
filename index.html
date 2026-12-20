@@ -128,7 +128,8 @@ button,input,select{font:inherit;color:inherit}
       <div><kbd>◀</kbd><kbd>▶</kbd>換分類</div>
       <div><kbd>OK</kbd>收看</div>
       <div><kbd>返回</kbd>關閉</div>
-      <div>看電視時：<kbd>▲▼</kbd>換台 <kbd>◀▶</kbd>音量 <kbd>0-9</kbd>直接輸入台號 <kbd>返回</kbd>回上一台</div>
+      <div>看電視時：<kbd>▲▼</kbd>換台 <kbd>0-9</kbd>直接輸入台號 <kbd>返回</kbd>回上一台</div>
+      <div><kbd>◀▶</kbd>直播台調音量・輪播台換上一集／下一集・氣象台換縣市</div>
     </div>
   </div>
 </section>
@@ -174,6 +175,8 @@ button,input,select{font:inherit;color:inherit}
 <div id="ctrl" class="hide">
   <button data-a="down">▼ 上一台</button>
   <button data-a="up">▲ 下一台</button>
+  <button data-a="prev" class="ep">⏮ 上一集</button>
+  <button data-a="next" class="ep">下一集 ⏭</button>
   <button data-a="guide">頻道表</button>
   <button data-a="mute">靜音</button>
   <button data-a="full">全螢幕</button>
@@ -182,9 +185,9 @@ button,input,select{font:inherit;color:inherit}
 <div id="start" role="button" tabindex="0">
   <div>
     <h1>家用網頁電視</h1>
-    <p>新聞・氣象・卡通・綜藝・戲劇，用遙控器轉台</p>
+    <p>新聞・氣象・卡通・動畫・綜藝・戲劇・電影，用遙控器轉台</p>
     <div class="go">按 OK 開始收看</div>
-    <p style="font-size:15px;margin-top:4vh">▲▼ 換台　◀▶ 音量　OK 頻道表　數字鍵直接選台　返回鍵回上一台</p>
+    <p style="font-size:15px;margin-top:4vh">▲▼ 換台　◀▶ 音量／換集　OK 頻道表　數字鍵直接選台　返回鍵回上一台</p>
   </div>
 </div>
 
@@ -194,7 +197,7 @@ button,input,select{font:inherit;color:inherit}
    type: live = YouTube 直播（v = 影片 ID，ch = 頻道 ID 作為備援，會自動抓該頻道「目前的直播」）
          list = 播放清單輪播（list = 播放清單 ID，UU 開頭是該頻道的全部上傳影片）
          weather = 內建氣象台 */
-const CATS = ["新聞", "氣象", "卡通", "綜藝", "戲劇", "電影"];
+const CATS = ["新聞", "氣象", "卡通", "動畫", "綜藝", "戲劇", "電影"];
 const DEFAULTS = [
   {n:1,  name:"公視新聞",        cat:"新聞", type:"live", v:"hg4nYb3jE9A", ch:"UCexpzYDEnfmAvPSfG4xbcjA"},
   {n:2,  name:"華視新聞",        cat:"新聞", type:"live", v:"wM0g8EoUZ_E", ch:"UCDCJyLpbfgeVE9iZiEam-Kg"},
@@ -220,6 +223,38 @@ const DEFAULTS = [
   {n:35, name:"木棉花動畫",      cat:"卡通", type:"list", list:"UUgdwtyqBunlRb-i-7PnCssQ", sub:"含蠟筆小新最新集數"},
   {n:36, name:"蠟筆小新",        cat:"卡通", type:"list", list:"PL12UaAf_xzfqMlS9TIr-OzhX6pkOyKGVm", alt:"UUgdwtyqBunlRb-i-7PnCssQ", sub:"木棉花 TV 版"},
   {n:37, name:"豆豆先生",        cat:"卡通", type:"list", list:"UUkAGrHCLFmlK3H2kd6isipg", sub:"官方頻道輪播"},
+  {n:38, name:"哆啦A夢",         cat:"卡通", type:"list", list:"PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ", lists:["PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ","PLVPjn-EsjIWs","PLP1Efi9opMck"], sub:"國語 TV 版隨機播"},
+  {n:39, name:"我們這一家",      cat:"卡通", type:"list", list:"PLfXNnmFCno2E", lists:["PLfXNnmFCno2E","PLBe8dtHgjhh8"], sub:"含新我們這一家・隨機播"},
+  /* 動畫：ord = 依集數順序播放（第一次從第 1 集開始），之後接著上次進度 */
+  {n:60, name:"暗殺教室",        cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuVqLqRE6KVW49q-SWXRXUel", sub:"全集"},
+  {n:61, name:"魔導少年",        cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuV5YgOxspHVEBo_YT_LF7jd"},
+  {n:62, name:"間諜家家酒",      cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuVOj3N8m6y4RuGVILeB65CZ"},
+  {n:63, name:"咒術迴戰",        cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRQ8uw87T208L_9jvg3P_Eg", sub:"第一季"},
+  {n:64, name:"咒術迴戰 第二季", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQqIjL_YY5zjtxGZ2F9ouO-"},
+  {n:65, name:"鏈鋸人",          cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRhXcG16dq0stqG3-CCofvV"},
+  {n:66, name:"排球少年",        cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRHQtvBo5_38UBmtmvxHa9r", sub:"第一季"},
+  {n:67, name:"排球少年 第二季", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQA5nqP9XBgOLiXxZTQdVNu"},
+  {n:68, name:"我家有個魚干妹",  cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQc-YXAzeeqrwWJxte_DPMP", sub:"第一季"},
+  {n:69, name:"我家有個魚干妹R", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQqnXCgKovYHFp9-0OCs0dU", sub:"第二季"},
+  {n:70, name:"搖滾樂是淑女的嗜好", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRqcEYdLfMDF3OxDUXNTgl7"},
+  {n:71, name:"三年Z班銀八老師", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtSzgaF2Jk-5q7BKo0D6g_33", sub:"銀魂"},
+  {n:72, name:"家庭教師 REBORN！", cat:"動畫", type:"list", ord:true, list:"PLNF2o_P_ErS8", sub:"國語"},
+  {n:73, name:"Gachiakuta",      cat:"動畫", type:"list", ord:true, list:"PLG373n3W-VTI", sub:"Ani-One"},
+  {n:74, name:"比宇宙更遠的地方", cat:"動畫", type:"list", ord:true, list:"PLNJ7K2O2DmZo", sub:"Ani-One"},
+  {n:75, name:"擅長捉弄人的高木同學", cat:"動畫", type:"list", ord:true, list:"PLFoowl1JkGK8", sub:"Ani-One"},
+  {n:76, name:"能幹貓今天也憂鬱", cat:"動畫", type:"list", ord:true, list:"PLJzsJ21HBokc", sub:"Ani-One"},
+  {n:77, name:"不要欺負我，長瀞同學", cat:"動畫", type:"list", ord:true, list:"PLTAZ6b0BYVvE", sub:"Ani-One"},
+  {n:78, name:"為美好的世界獻上祝福！", cat:"動畫", type:"list", ord:true, list:"PLeKVITSmquyk", sub:"Ani-One"},
+  {n:79, name:"相反的你和我",    cat:"動畫", type:"list", ord:true, list:"PLQcZ8B7Mmr7g", sub:"Ani-One"},
+  {n:80, name:"我推的孩子",      cat:"動畫", type:"list", ord:true, list:"PLafDfoABM-YI", sub:"Ani-One"},
+  {n:81, name:"我想成為影之強者！", cat:"動畫", type:"list", ord:true, list:"PLANm7xa6NSPA", sub:"Ani-One"},
+  {n:82, name:"搖曳露營",        cat:"動畫", type:"list", ord:true, list:"PLK-KJmQNcSao", sub:"Ani-One"},
+  {n:83, name:"我內心的糟糕念頭", cat:"動畫", type:"list", ord:true, list:"PLSRblr7wO0OU", sub:"Ani-One"},
+  {n:84, name:"偽戀",            cat:"動畫", type:"list", ord:true, list:"PLI7PPkKpKFdE", sub:"Ani-One"},
+  {n:85, name:"BLEACH 死神",     cat:"動畫", type:"list", ord:true, list:"PLTlV84xZt4mI", sub:"Ani-One"},
+  /* 電影 */
+  {n:90, name:"蠟筆小新電影院",  cat:"電影", type:"list", list:"PLDfDiflGwSuVs0hRi_ireCbxNtEYDPDVx", sub:"劇場版隨機播"},
+  {n:91, name:"我們這一家電影版", cat:"電影", type:"list", list:"PLDfDiflGwSuWikD-8PbvX22Vu04G0DY3b"},
   {n:40, name:"東森綜合2台",     cat:"綜藝", type:"live", v:"cimbpAZUjzw"},
   {n:41, name:"天才衝衝衝",      cat:"綜藝", type:"live", v:"0ePhPlTJbGo", sub:"華視綜藝"},
   {n:42, name:"綜藝一級棒",      cat:"綜藝", type:"live", v:"9gx5EIyHmsw"},
@@ -289,7 +324,7 @@ window.onYouTubeIframeAPIReady = () => { ytReady = true; if (started && cur) tun
 function embedUrl(c, mode) {
   const p = new URLSearchParams({autoplay:"1", controls:"0", disablekb:"1", rel:"0", playsinline:"1", iv_load_policy:"3", fs:"0", enablejsapi:"1", origin:location.origin});
   if (c.type === "list") {
-    const list = mode === "alt" && c.alt ? c.alt : c.list;
+    const list = c._list || c.list;
     p.set("list", list); p.set("listType", "playlist");
     const pr = S.prog[c.n];
     if (pr && pr.list === list) { p.set("index", String(pr.i || 0)); p.set("start", String(Math.max(0, Math.floor(pr.t || 0) - 3))); }
@@ -321,13 +356,18 @@ function load(c, mode) {
   clearStage(); hideNoise();
   if (c.type === "weather") { $("weather").classList.remove("hide"); loadWeather(); return; }
   $("weather").classList.add("hide");
-  if (c.type === "list") c._list = mode === "alt" && c.alt ? c.alt : c.list;
+  if (c.type === "list") {
+    const pr = S.prog[c.n];
+    if (mode === "alt" && c.alt) c._list = c.alt;
+    else if (c.lists && c.lists.length) c._list = (pr && c.lists.includes(pr.list)) ? pr.list : c.lists[Math.floor(Math.random() * c.lists.length)];
+    else c._list = c.list;
+  }
   const f = document.createElement("iframe");
   f.id = "yt"; f.allow = "autoplay; encrypted-media; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin";
   f.src = embedUrl(c, mode);
   $("stage").appendChild(f);
   if (!ytReady || !window.YT || !YT.Player) return;
-  const firstVisit = c.type === "list" && !(S.prog[c.n] && S.prog[c.n].list === c._list);
+  const firstVisit = c.type === "list" && !c.ord && !(S.prog[c.n] && S.prog[c.n].list === c._list);
   let shuffled = false;
   player = new YT.Player(f, {events:{
     onReady: e => {
@@ -402,6 +442,7 @@ function updateBannerInfo() {
   let info = cur.cat + (cur.sub ? "・" + cur.sub : "") + (cur.note ? "・" + cur.note : "");
   if (cur.type === "list" && player && player.getVideoData) { try { const t = player.getVideoData().title; if (t) info = t; } catch (e) {} }
   if (cur.type === "weather") info = CITIES[S.city][0] + "・◀ ▶ 換縣市";
+  if (cur.type === "list") info += "・◀ ▶ 換集";
   $("bInfo").innerHTML = tag + esc(info);
 }
 setInterval(() => { if (!$("banner").classList.contains("off")) $("bClock").innerHTML = esc(clockText()) + "<small>" + esc(dateText()) + "</small>"; }, 15000);
@@ -420,6 +461,12 @@ function toggleMute() {
   muted = !muted;
   if (player) { try { muted ? player.mute() : (player.unMute(), player.setVolume(S.vol || 50)); } catch (e) {} }
   toast(muted ? "靜音" : "聲音開啟", 1500);
+}
+
+/* ===== 輪播台換集 ===== */
+function epStep(d) {
+  if (!cur || cur.type !== "list" || !player) { toast("這一台不是輪播台，不能換集", 2000); return; }
+  try { d > 0 ? player.nextVideo() : player.previousVideo(); toast(d > 0 ? "下一集" : "上一集", 1500); setTimeout(() => { saveProgress(); showBanner(); }, 1500); } catch (e) {}
 }
 
 /* ===== 數字選台 ===== */
@@ -499,7 +546,7 @@ $("sList").addEventListener("click", e => {
     const p = parseInput(row.querySelector("input").value);
     if (!p) { toast("看不懂這個網址，請貼 YouTube 影片、直播或播放清單網址"); return; }
     const add = S.added.find(a => a.n === n);
-    const patch = p.type === "list" ? {type:"list", list:p.list, v:undefined} : {type:"live", v:p.v, ch:p.ch, list:undefined};
+    const patch = p.type === "list" ? {type:"list", list:p.list, lists:null} : {type:"live", v:p.v, ch:p.ch, list:undefined};
     if (add) Object.assign(add, patch); else S.edits[n] = Object.assign(S.edits[n] || {}, patch);
     delete S.prog[n]; save(); toast("已儲存第 " + n + " 台");
     buildChannels(); if (cur && cur.n === n) { const i = CH.findIndex(c => c.n === n); tune(i, true); }
@@ -593,6 +640,8 @@ function keyName(e) {
   if (k === "m" || k === "M" || k === "AudioVolumeMute") return "mute";
   if (k === "g" || k === "G" || k === "Guide" || k === "ContextMenu" || k === "Info") return "guide";
   if (k === "s" || k === "S" || k === "Settings") return "setup";
+  if (k === "MediaTrackNext" || k === "MediaFastForward" || k === "]" || k === "n" || k === "N") return "next";
+  if (k === "MediaTrackPrevious" || k === "MediaRewind" || k === "[" || k === "p" || k === "P") return "prev";
   return null;
 }
 function action(k) {
@@ -602,12 +651,13 @@ function action(k) {
   if (!$("guide").classList.contains("hide")) { guideKey(k === "guide" ? "back" : k); return; }
   if (k === "up") tune(curIdx + 1);
   else if (k === "down") tune(curIdx - 1);
-  else if (k === "left") { cur && cur.type === "weather" ? cityStep(-1) : setVol(-10); }
-  else if (k === "right") { cur && cur.type === "weather" ? cityStep(1) : setVol(10); }
+  else if (k === "left") { cur && cur.type === "weather" ? cityStep(-1) : cur && cur.type === "list" ? epStep(-1) : setVol(-10); }
+  else if (k === "right") { cur && cur.type === "weather" ? cityStep(1) : cur && cur.type === "list" ? epStep(1) : setVol(10); }
   else if (k === "ok" || k === "guide") openGuide();
   else if (k === "back") { if (lastIdx != null && CH[lastIdx]) { const l = lastIdx; tune(l); } else showBanner(); }
   else if (k === "mute") toggleMute();
   else if (k === "setup") openSetup();
+  else if (k === "next" || k === "prev") epStep(k === "next" ? 1 : -1);
   else if (k && k[0] === "d") digit(k.slice(1));
 }
 window.addEventListener("keydown", e => {
@@ -622,7 +672,7 @@ window.addEventListener("popstate", () => { history.pushState({tv:1}, ""); actio
 
 /* 滑鼠／觸控：點畫面叫出控制列 */
 let ctrlT;
-function showCtrl() { $("ctrl").classList.remove("hide"); clearTimeout(ctrlT); ctrlT = setTimeout(() => $("ctrl").classList.add("hide"), 5000); }
+function showCtrl() { for (const b of document.querySelectorAll("#ctrl .ep")) b.classList.toggle("hide", !(cur && cur.type === "list")); $("ctrl").classList.remove("hide"); clearTimeout(ctrlT); ctrlT = setTimeout(() => $("ctrl").classList.add("hide"), 5000); }
 $("catcher").addEventListener("click", () => { if (!started) return start(); showCtrl(); showBanner(); });
 $("catcher").addEventListener("mousemove", () => { if (started) showCtrl(); });
 $("ctrl").addEventListener("click", e => {
