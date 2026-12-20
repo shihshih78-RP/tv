@@ -129,6 +129,17 @@ body.cur #zL:hover,body.cur #zR:hover,#zL.flash,#zR.flash{opacity:1}
 .ch .t small{color:var(--dim);font-weight:400;margin-left:.5em}
 .ch.now .t::after{content:"  正在收看";color:var(--acc);font-size:.75em}
 .ch.focus{background:var(--sel)}
+.tg{display:flex;align-items:center}
+.epb{display:none;font-size:.72em;font-weight:700;padding:.1em .55em;margin-right:.5em;border-radius:6px;border:1px solid rgba(255,255,255,.5);cursor:pointer}
+.ch.focus .epb,body.cur .epb{display:inline-block}
+body.cur .epb:hover{background:var(--acc);color:#111}
+#chList.epmode{display:block}
+.epg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.6vw;padding-right:.4vw}
+.ep{text-align:center;padding:1.1vh 0;border-radius:8px;background:rgba(255,255,255,.08);font-weight:700;font-size:clamp(14px,1.4vw,22px);cursor:pointer}
+.ep.now{color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.ep.focus{background:var(--sel);color:#fff}
+body.cur .ep:hover{background:rgba(45,108,255,.55)}
+.eplo,.ephint{color:var(--dim);margin-top:1.5vh;font-size:clamp(14px,1.3vw,20px)}
 .ch.focus .n,.ch.focus .t small{color:#fff}
 .ghelp{color:var(--dim);font-size:clamp(13px,1.15vw,17px);align-self:end;line-height:1.8}
 .ghelp kbd{display:inline-block;min-width:1.8em;text-align:center;border:1px solid var(--line);border-radius:6px;padding:0 .4em;margin-right:.3em;color:var(--ink)}
@@ -156,7 +167,8 @@ body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#ff
     <div class="chelp">游標模式：<br>・畫面右側點一下＝下一台，左側＝上一台（游標停著連按 OK 就能一直轉）<br>・點畫面中間＝打開頻道表<br>・返回鍵＝關閉頻道表／回上一台</div>
     <div class="ghelp">
       <div><kbd>▲</kbd><kbd>▼</kbd>選台</div>
-      <div><kbd>◀</kbd><kbd>▶</kbd>換分類</div>
+      <div><kbd>◀</kbd>回到分類欄（再用 <kbd>▲▼</kbd> 換分類）</div>
+      <div><kbd>▶</kbd>輪播台打開選集</div>
       <div><kbd>OK</kbd>收看（在正在收看的台按 OK＝關閉頻道表）</div>
       <div>20 秒沒操作會自動關閉</div>
       <div>看電視時：<kbd>▲▼</kbd>換台 <kbd>OK</kbd>頻道表</div>
@@ -206,8 +218,8 @@ body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#ff
 <div id="ctrl" class="hide">
   <button data-a="down">▼ 上一台</button>
   <button data-a="up">▲ 下一台</button>
-  <button data-a="prev" class="ep">⏮ 上一集</button>
-  <button data-a="next" class="ep">下一集 ⏭</button>
+  <button data-a="prev" class="epc">⏮ 上一集</button>
+  <button data-a="next" class="epc">下一集 ⏭</button>
   <button data-a="guide">頻道表</button>
   <button data-a="mute">靜音</button>
   <button data-a="full">全螢幕</button>
@@ -247,8 +259,8 @@ const DEFAULTS = [
   {n:21, name:"華視防災氣象",    cat:"氣象", type:"live", v:"KMMHw8rllic"},
   {n:30, name:"蠟筆小新",        cat:"卡通", type:"list", list:"PL12UaAf_xzfqMlS9TIr-OzhX6pkOyKGVm", sub:"木棉花 TV 版"},
   {n:31, name:"豆豆先生",        cat:"卡通", type:"list", list:"UUkAGrHCLFmlK3H2kd6isipg", sub:"官方頻道"},
-  {n:32, name:"哆啦A夢 231～330", cat:"卡通", type:"list", list:"PLVPjn-EsjIWs", sub:"國語 TV 版"},
-  {n:33, name:"哆啦A夢 431～530", cat:"卡通", type:"list", list:"PLP1Efi9opMck", sub:"國語 TV 版"},
+  {n:32, name:"哆啦A夢 231～330", cat:"卡通", type:"list", list:"PLVPjn-EsjIWs", ep0:231, sub:"國語 TV 版"},
+  {n:33, name:"哆啦A夢 431～530", cat:"卡通", type:"list", list:"PLP1Efi9opMck", ep0:431, sub:"國語 TV 版"},
   {n:34, name:"哆啦A夢 小單元",  cat:"卡通", type:"list", list:"PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ"},
   {n:35, name:"我們這一家",      cat:"卡通", type:"list", list:"PLfXNnmFCno2E"},
   {n:36, name:"新我們這一家",    cat:"卡通", type:"list", list:"PLBe8dtHgjhh8"},
@@ -352,7 +364,7 @@ window.onYouTubeIframeAPIReady = () => { ytReady = true; if (started && cur) tun
 (function loadApi() { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
 
 function embedUrl(c, mode) {
-  const p = new URLSearchParams({autoplay:"1", controls:"0", disablekb:"1", rel:"0", playsinline:"1", iv_load_policy:"3", fs:"0", enablejsapi:"1", origin:location.origin});
+  const p = new URLSearchParams({autoplay:(ctx && ctx.c === c && ctx.randomStart) ? "0" : "1", controls:"0", disablekb:"1", rel:"0", playsinline:"1", iv_load_policy:"3", fs:"0", enablejsapi:"1", origin:location.origin});
   if (c.type === "list") {
     const list = c._list || c.list;
     p.set("list", list); p.set("listType", "playlist");
@@ -402,7 +414,8 @@ function load(c, mode) {
   }
   const resume = c.type === "list" && pr && pr.list === c._list;
   if (ctx && ctx.armT) clearTimeout(ctx.armT);
-  ctx = {c, mode, firstVisit: c.type === "list" && !c.ord && !resume, shuffled:false, fixed:false, armed:false};
+  ctx = {c, mode, randomStart: c.type === "list" && !c.ord && !resume && !skipRandomOnce, fixed:false, armed:false};
+  skipRandomOnce = false;
   /* 只有直播台沿用同一個播放器（換台快）；輪播台一律重建播放器，保證不會殘留上一台的清單 */
   if (player && playerReady && mode !== "ch" && c.type === "live" && c.v) {
     try {
@@ -422,8 +435,9 @@ function load(c, mode) {
   player = new YT.Player(f, {events:{
     onReady: e => {
       playerReady = true;
-      try { e.target.setVolume(S.vol); if (muted) e.target.mute(); else e.target.unMute(); e.target.playVideo(); } catch (x) {}
-      if (!autoChecked) playWatch = setTimeout(checkPlaying, 4000);
+      try { e.target.setVolume(S.vol); if (muted) e.target.mute(); else e.target.unMute(); } catch (x) {}
+      if (ctx && ctx.randomStart) startRandom(e.target, ctx); else { try { e.target.playVideo(); } catch (x) {} }
+      if (!autoChecked) playWatch = setTimeout(checkPlaying, 4500);
     },
     onStateChange: onState,
     onError: e => { if (ctx && ctx.c && ctx.c.type !== "weather") onPlayError(ctx.c, ctx.mode, e.data); }
@@ -440,19 +454,28 @@ function onState(e) {
   if (e.data === 1 || e.data === 3) hideNoise();
   if (c.type === "list" && e.data === 1) {
     try { e.target.setLoop(true); } catch (x) {}
-    if (!ctx.fixed) {
-      ctx.fixed = true;
-      if (ctx.firstVisit) {
-        const pl = e.target.getPlaylist && e.target.getPlaylist();
-        if (pl && pl.length > 1) { try { e.target.setShuffle(true); e.target.playVideoAt(Math.floor(Math.random() * pl.length)); } catch (x) {} }
-      } else { try { e.target.setShuffle(false); } catch (x) {} }
-    }
+    if (!ctx.fixed) { ctx.fixed = true; try { e.target.setShuffle(false); } catch (x) {} }
     setTimeout(() => updateBannerInfo(), 800);
   }
   if (c.type === "list" && e.data === 0) saveProgress();
 }
 
 /* 只在開機第一次檢查：瀏覽器擋下有聲自動播放時，先靜音播放，按任意鍵或點一下就恢復聲音 */
+/* 隨機開播：播放器先不播，等拿到清單長度後直接從隨機那一集開始（不會先閃過第一集） */
+let skipRandomOnce = false;
+function startRandom(pl, my) {
+  const t0 = Date.now();
+  const iv = setInterval(() => {
+    if (ctx !== my) { clearInterval(iv); return; }
+    let list = null; try { list = pl.getPlaylist(); } catch (e) {}
+    if (list && list.length) {
+      clearInterval(iv); my.randomStart = false;
+      try { pl.playVideoAt(Math.floor(Math.random() * list.length)); } catch (e) {}
+    } else if (Date.now() - t0 > 6000) {
+      clearInterval(iv); my.randomStart = false; try { pl.playVideo(); } catch (e) {}
+    }
+  }, 200);
+}
 function checkPlaying() {
   autoChecked = true;
   if (!player || !player.getPlayerState) return;
@@ -549,44 +572,100 @@ function digit(d) {
 }
 
 /* ===== 頻道表 ===== */
-let gCat = 0, gSel = 0, gFocus = "list";
+let gCat = 0, gSel = 0, gFocus = "list", epFor = null, epSel = 0, epWait = 0;
+const EPCOLS = 10;
 function catsWithChannels() { return CATS.filter(k => CH.some(c => c.cat === k)).concat(["設定"]); }
+function catList() { const cs = catsWithChannels(); return CH.filter(c => c.cat === cs[gCat]); }
 function openGuide() {
   const cs = catsWithChannels();
   gCat = Math.max(0, cs.indexOf(cur ? cur.cat : cs[0]));
-  const list = CH.filter(c => c.cat === cs[gCat]);
-  gSel = Math.max(0, list.findIndex(c => cur && c.n === cur.n));
-  gFocus = "list";
+  gSel = Math.max(0, catList().findIndex(c => cur && c.n === cur.n));
+  gFocus = "list"; epFor = null;
   $("guide").classList.remove("hide"); $("banner").classList.add("off"); guideIdle();
   renderGuide();
 }
-function closeGuide() { $("guide").classList.add("hide"); }
+function closeGuide() { $("guide").classList.add("hide"); epFor = null; clearInterval(epWait); }
+function tagHtml(c) { return c.type === "live" ? "<span class='tag live'>直播</span>" : c.type === "list" ? "<span class='tag list'>輪播</span>" : "<span class='tag wx'>氣象</span>"; }
 function renderGuide() {
   const cs = catsWithChannels();
-  $("cats").innerHTML = cs.map((k, i) => "<div class='cat" + (i === gCat ? " on" : "") + (i === gCat && gFocus === "cat" ? " focus" : "") + "' data-i='" + i + "'>" + esc(k) + "</div>").join("")
-    ;
-  const list = CH.filter(c => c.cat === cs[gCat]);
-  $("gCat").textContent = cs[gCat] || "";
-  if (cs[gCat] === "設定") { $("chList").innerHTML = "<div class='ch" + (gFocus === "list" ? " focus" : "") + "' data-setup='1'><span class='n'>⚙</span><span class='t'>開啟頻道設定<small>新增頻道・更新網址</small></span><span></span></div>"; $("gClock").textContent = clockText(); $("gDate").textContent = dateText(); return; }
-  $("chList").innerHTML = list.map((c, i) => "<div class='ch" + (i === gSel && gFocus === "list" ? " focus" : "") + (cur && c.n === cur.n ? " now" : "") + "' data-n='" + c.n + "'><span class='n'>" + c.n + "</span><span class='t'>" + esc(c.name) + (c.sub ? "<small>" + esc(c.sub) + "</small>" : "") + "</span><span class='tag " + (c.type === "live" ? "live'>直播" : c.type === "list" ? "list'>輪播" : "wx'>氣象") + "</span></div>").join("");
-  const el = $("chList").querySelector(".focus"); if (el) el.scrollIntoView({block:"nearest"});
+  $("cats").innerHTML = cs.map((k, i) => "<div class='cat" + (i === gCat ? " on" : "") + (i === gCat && gFocus === "cat" ? " focus" : "") + "' data-i='" + i + "'>" + esc(k) + "</div>").join("");
   $("gClock").textContent = clockText(); $("gDate").textContent = dateText();
+  $("chList").classList.toggle("epmode", gFocus === "ep");
+  if (gFocus === "ep" && epFor) { renderEp(); return; }
+  $("gCat").textContent = cs[gCat] || "";
+  if (cs[gCat] === "設定") { $("chList").innerHTML = "<div class='ch" + (gFocus === "list" ? " focus" : "") + "' data-setup='1'><span class='n'>⚙</span><span class='t'>開啟頻道設定<small>新增頻道・更新網址</small></span><span></span></div>"; return; }
+  $("chList").innerHTML = catList().map((c, i) => "<div class='ch" + (i === gSel && gFocus === "list" ? " focus" : "") + (cur && c.n === cur.n ? " now" : "") + "' data-n='" + c.n + "'><span class='n'>" + c.n + "</span><span class='t'>" + esc(c.name) + (c.sub ? "<small>" + esc(c.sub) + "</small>" : "") + "</span><span class='tg'>" + (c.type === "list" ? "<span class='epb' data-ep='" + c.n + "'>選集 ▶</span>" : "") + tagHtml(c) + "</span></div>").join("");
+  const el = $("chList").querySelector(".focus"); if (el) el.scrollIntoView({block:"nearest"});
+}
+/* ===== 選集 ===== */
+function epCount() { try { const pl = player && player.getPlaylist && player.getPlaylist(); return pl ? pl.length : 0; } catch (e) { return 0; } }
+function epReady(c) { return ctx && ctx.c && ctx.c.n === c.n && ctx.armed && player && playerReady && epCount() > 0; }
+function openEp(c) {
+  epFor = c; gFocus = "ep"; epSel = 0; clearInterval(epWait);
+  if (!(cur && cur.n === c.n)) { skipRandomOnce = true; tuneNum(c.n); }
+  if (epReady(c)) { try { epSel = Math.max(0, player.getPlaylistIndex()); } catch (e) {} renderGuide(); return; }
+  renderGuide();
+  const t0 = Date.now();
+  epWait = setInterval(() => {
+    if (epFor !== c) { clearInterval(epWait); return; }
+    if (epReady(c)) { clearInterval(epWait); try { epSel = Math.max(0, player.getPlaylistIndex()); } catch (e) {} renderGuide(); }
+    else if (Date.now() - t0 > 15000) { clearInterval(epWait); $("chList").innerHTML = "<div class='eplo'>讀不到集數，請按 ◀ 回到頻道列表再試一次</div>"; }
+  }, 400);
+}
+function renderEp() {
+  const c = epFor, n = epReady(c) ? epCount() : 0;
+  $("gCat").textContent = c.name + "・選集";
+  if (!n) { $("chList").innerHTML = "<div class='eplo'>載入集數中…</div>"; return; }
+  let curI = -1; try { curI = player.getPlaylistIndex(); } catch (e) {}
+  const base = c.ep0 || 1;
+  let h = "<div class='epg'>";
+  for (let i = 0; i < n; i++) h += "<div class='ep" + (i === epSel ? " focus" : "") + (i === curI ? " now" : "") + "' data-i='" + i + "'>" + (base + i) + "</div>";
+  $("chList").innerHTML = h + "</div><div class='ephint'>共 " + n + " 集・OK 播放・在最左邊按 ◀ 回到頻道列表" + (n >= 200 ? "・清單太長時只讀得到前 200 集" : "") + "</div>";
+  const el = $("chList").querySelector(".ep.focus"); if (el) el.scrollIntoView({block:"nearest"});
+}
+function playEp(i) {
+  try { player.playVideoAt(i); } catch (e) {}
+  closeGuide(); goFS();
+  setTimeout(() => { saveProgress(); showBanner(); }, 2500);
 }
 function guideKey(k) {
-  const cs = catsWithChannels(); const list = CH.filter(c => c.cat === cs[gCat]);
-  if (k === "up") { gSel = Math.max(0, gSel - 1); }
-  else if (k === "down") { gSel = Math.min(list.length - 1, gSel + 1); }
-  else if (k === "left") { gCat = (gCat - 1 + cs.length) % cs.length; gSel = 0; }
-  else if (k === "right") { gCat = (gCat + 1) % cs.length; gSel = 0; }
+  const cs = catsWithChannels(), list = catList();
+  if (gFocus === "ep") {
+    const n = epCount();
+    if (k === "left") { if (epSel % EPCOLS === 0) { gFocus = "list"; epFor = null; clearInterval(epWait); } else epSel--; }
+    else if (k === "right") epSel = Math.min(Math.max(0, n - 1), epSel + 1);
+    else if (k === "up") epSel = Math.max(0, epSel - EPCOLS);
+    else if (k === "down") epSel = Math.min(Math.max(0, n - 1), epSel + EPCOLS);
+    else if (k === "ok") { if (n) { playEp(epSel); return; } }
+    else if (k === "back") { gFocus = "list"; epFor = null; clearInterval(epWait); }
+    renderGuide(); return;
+  }
+  if (gFocus === "cat") {
+    if (k === "up") { gCat = (gCat - 1 + cs.length) % cs.length; gSel = 0; }
+    else if (k === "down") { gCat = (gCat + 1) % cs.length; gSel = 0; }
+    else if (k === "right" || k === "ok") gFocus = "list";
+    else if (k === "back") { closeGuide(); return; }
+    renderGuide(); return;
+  }
+  if (k === "up") gSel = Math.max(0, gSel - 1);
+  else if (k === "down") gSel = Math.min(Math.max(0, list.length - 1), gSel + 1);
+  else if (k === "left") gFocus = "cat";
+  else if (k === "right") { const c = list[gSel]; if (c && c.type === "list") { openEp(c); return; } }
   else if (k === "ok") { if (cs[gCat] === "設定") { closeGuide(); openSetup(); return; } const c = list[gSel]; closeGuide(); goFS(); if (c && !(cur && c.n === cur.n)) tuneNum(c.n); return; }
   else if (k === "back") { closeGuide(); return; }
   renderGuide();
 }
 $("cats").addEventListener("click", e => {
   const t = e.target.closest(".cat"); if (!t) return;
-  gCat = +t.dataset.i; gSel = 0; renderGuide();
+  gCat = +t.dataset.i; gSel = 0; gFocus = "list"; epFor = null; clearInterval(epWait); renderGuide();
 });
-$("chList").addEventListener("click", e => { const t = e.target.closest(".ch"); if (!t) return; closeGuide(); if (t.dataset.setup) { openSetup(); return; } goFS(); if (!(cur && cur.n === +t.dataset.n)) tuneNum(+t.dataset.n); });
+$("chList").addEventListener("click", e => {
+  const ep = e.target.closest(".ep"); if (ep) { playEp(+ep.dataset.i); return; }
+  const eb = e.target.closest(".epb"); if (eb) { const c = CH.find(x => x.n === +eb.dataset.ep); if (c) openEp(c); return; }
+  const t = e.target.closest(".ch"); if (!t) return;
+  closeGuide(); if (t.dataset.setup) { openSetup(); return; }
+  goFS(); if (!(cur && cur.n === +t.dataset.n)) tuneNum(+t.dataset.n);
+});
 /* 進入全螢幕（遙控器返回鍵會退出全螢幕，所以每次從頻道表選台都重新進入） */
 function goFS() { try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {} }
 /* 頻道表一段時間沒操作就自動關閉，不必靠返回鍵 */
@@ -755,7 +834,7 @@ window.addEventListener("popstate", () => { history.pushState({tv:1}, ""); actio
 
 /* 滑鼠／觸控：點畫面叫出控制列 */
 let ctrlT;
-function showCtrl() { for (const b of document.querySelectorAll("#ctrl .ep")) b.classList.toggle("hide", !(cur && cur.type === "list")); $("ctrl").classList.remove("hide"); clearTimeout(ctrlT); ctrlT = setTimeout(() => $("ctrl").classList.add("hide"), 5000); }
+function showCtrl() { for (const b of document.querySelectorAll("#ctrl .epc")) b.classList.toggle("hide", !(cur && cur.type === "list")); $("ctrl").classList.remove("hide"); clearTimeout(ctrlT); ctrlT = setTimeout(() => $("ctrl").classList.add("hide"), 5000); }
 let arrowAt = 0;
 function setCursorMode(on) { document.body.classList.toggle("cur", on); }
 $("catcher").addEventListener("click", () => {
