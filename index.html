@@ -21,19 +21,19 @@ button,input,select{font:inherit;color:inherit}
 <style>
 /* 不用 position:fixed：部分 Android 投影機的 Chrome 會因此只播聲音、沒有畫面 */
 #stage{position:relative;width:100%;height:100vh;background:transparent}
-/* 投影機會把影片畫在最上層，介面不能疊在影片上，所以改成讓影片讓位 */
-body.mOsd #stage{height:78vh}
-body.mGuide #stage{width:41vw;height:23.06vw;margin:5vh 3vw 0 auto;z-index:45}
+/* 相容模式：若介面被影片蓋住，改成讓影片讓位（頻道表打開時藏起影片、資訊條出現時影片縮短） */
+body.compat.mOsd #stage{height:78vh}
+body.compat.mGuide #stage{height:0;overflow:hidden}
 body.mHide #stage{height:0;overflow:hidden}
 #kb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0}
-#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#stage iframe{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0;pointer-events:none}
 /* 除錯開關：網址加 ?t=fixed,ptr,bare,api0,font0（可組合） */
-body.t-fixed #stage{position:fixed;inset:0;height:auto}
+body.t-fixed #stage{position:fixed;top:0;right:0;bottom:0;left:0;height:auto}
 body.t-ptr #stage iframe{pointer-events:auto}
 body.t-bare #banner,body.t-bare #numIn,body.t-bare #vol,body.t-bare #toast,body.t-bare #ctrl,body.t-bare #catcher,body.t-bare #noise{display:none!important}
-#catcher{position:fixed;inset:0;z-index:5}
+#catcher{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5}
 body.compat #catcher{display:none}
-#noise{position:fixed;inset:0;z-index:4;display:grid;place-items:center;text-align:center;background:#06080d;padding:24px}
+#noise{position:fixed;top:0;right:0;bottom:0;left:0;z-index:4;display:grid;place-items:center;text-align:center;background:#06080d;padding:24px}
 #noise h2{font-size:clamp(28px,4vw,48px);margin:0 0 8px}
 #noise p{color:var(--dim);margin:4px 0;max-width:40em}
 #noise a{color:var(--acc)}
@@ -44,7 +44,7 @@ body.compat #catcher{display:none}
 <button id="kb" aria-label="遙控器"></button>
 
 <style>
-#weather{position:fixed;inset:0;z-index:3;background:linear-gradient(160deg,#0b3a6b 0%,#0a2747 55%,#071a30 100%);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:3vw;padding:5vh 4vw 4vh}
+#weather{position:fixed;top:0;right:0;bottom:0;left:0;z-index:3;background:linear-gradient(160deg,#0b3a6b 0%,#0a2747 55%,#071a30 100%);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:3vw;padding:5vh 4vw 4vh}
 #weather h1{margin:0;font-size:clamp(30px,4.2vw,60px);font-weight:900;line-height:1.05}
 .wsub{color:#bcd3ee;margin:.4em 0 2vh;font-size:clamp(15px,1.5vw,22px)}
 .wnow{display:flex;align-items:center;gap:2.5vw;margin-bottom:3vh}
@@ -110,8 +110,7 @@ body.compat #banner.off{display:none}
 <div id="toast" class="hide"></div>
 
 <style>
-#guide{position:fixed;inset:0;z-index:40;background:linear-gradient(90deg,rgba(4,6,12,.96) 0%,rgba(4,6,12,.9) 55%,rgba(4,6,12,.55) 100%);display:grid;grid-template-columns:minmax(0,13vw) minmax(0,36vw) minmax(0,41vw);gap:2vw;padding:5vh 3vw}
-.pv{height:23.06vw;margin-bottom:2vh}
+#guide{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:linear-gradient(90deg,rgba(4,6,12,.96) 0%,rgba(4,6,12,.9) 55%,rgba(4,6,12,.55) 100%);display:grid;grid-template-columns:minmax(0,15vw) minmax(0,46vw) 1fr;gap:2vw;padding:5vh 3vw}
 #guide h2{margin:0 0 2vh;font-size:clamp(24px,2.6vw,38px);font-weight:900}
 .cats{display:flex;flex-direction:column;gap:.8vh}
 .cat{padding:1.2vh 1vw;border-radius:10px;font-weight:700;font-size:clamp(16px,1.6vw,24px);color:var(--dim);cursor:pointer}
@@ -129,8 +128,7 @@ body.compat #banner.off{display:none}
 .ghelp{color:var(--dim);font-size:clamp(13px,1.15vw,17px);align-self:end;line-height:1.8}
 .ghelp kbd{display:inline-block;min-width:1.8em;text-align:center;border:1px solid var(--line);border-radius:6px;padding:0 .4em;margin-right:.3em;color:var(--ink)}
 #gClock{font-size:clamp(28px,3vw,46px);font-weight:900;margin-bottom:1vh}
-.gside{display:flex;flex-direction:column}
-.gside .ghelp{margin-top:auto}
+.gside{display:flex;flex-direction:column;justify-content:space-between}
 #gKey{color:var(--dim);font-size:13px;margin-top:6px}
 @media(max-width:800px){#guide{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;overflow:auto}.cats{flex-direction:row;flex-wrap:wrap}.gside{display:none}}
 </style>
@@ -138,7 +136,6 @@ body.compat #banner.off{display:none}
   <div><h2>頻道表</h2><div class="cats" id="cats"></div></div>
   <div class="chs"><h2 id="gCat">&nbsp;</h2><div id="chList"></div></div>
   <div class="gside">
-    <div class="pv"></div>
     <div><div id="gClock"></div><div id="gDate" style="color:var(--dim)"></div></div>
     <div class="ghelp">
       <div><kbd>▲</kbd><kbd>▼</kbd>選台</div>
@@ -153,7 +150,7 @@ body.compat #banner.off{display:none}
 </section>
 
 <style>
-#setup{position:fixed;inset:0;z-index:50;background:rgba(4,6,12,.97);overflow-y:auto;padding:4vh 4vw}
+#setup{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(4,6,12,.97);overflow-y:auto;padding:4vh 4vw}
 #setup h2{margin:0 0 .4em;font-size:clamp(24px,2.6vw,36px)}
 #setup p{color:var(--dim);margin:.3em 0 1em;max-width:60em}
 .srow{display:grid;grid-template-columns:3.5em minmax(0,11em) minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -170,7 +167,7 @@ body.compat #banner.off{display:none}
     <h2>頻道設定</h2>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="sCompat">相容模式：關</button><button class="btn" id="sReset">全部恢復預設</button><button class="btn pri" id="sClose">完成</button></div>
   </div>
-  <p>某一台訊號中斷，通常是電視台換了直播網址。在 YouTube 打開那一台目前的直播，複製網址貼進來再按「儲存」就好。也可以貼播放清單網址（含 list=），或頻道 ID（UC 開頭）。設定只存在這台裝置的瀏覽器裡。</p>
+  <p>相容模式：如果頻道表或台號資訊條被影片蓋住看不到，就把它打開。<br>某一台訊號中斷，通常是電視台換了直播網址。在 YouTube 打開那一台目前的直播，複製網址貼進來再按「儲存」就好。也可以貼播放清單網址（含 list=），或頻道 ID（UC 開頭）。設定只存在這台裝置的瀏覽器裡。</p>
   <h2 style="font-size:22px">新增頻道</h2>
   <div class="addbox">
     <input id="aNum" type="number" min="1" max="99" placeholder="台號">
@@ -185,7 +182,7 @@ body.compat #banner.off{display:none}
 <style>
 #ctrl{position:fixed;left:0;right:0;margin:auto;width:fit-content;bottom:3vh;z-index:35;display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
 #ctrl button{background:#1d2840;border:0;border-radius:10px;min-width:64px;min-height:52px;padding:0 14px;font-weight:700;cursor:pointer}
-#start{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 40%,#16233d 0%,#05070c 70%);cursor:pointer}
+#start{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 40%,#16233d 0%,#05070c 70%);cursor:pointer}
 #start h1{font-size:clamp(40px,6vw,84px);font-weight:900;margin:0;line-height:1.05}
 #start p{color:var(--dim);font-size:clamp(16px,1.6vw,24px)}
 #start .go{display:inline-block;margin-top:3vh;background:var(--acc);color:#111;font-weight:900;font-size:clamp(20px,2.2vw,32px);padding:.5em 1.4em;border-radius:999px}
