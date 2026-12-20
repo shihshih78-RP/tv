@@ -232,7 +232,6 @@ const CATS = ["新聞", "氣象", "卡通", "動畫", "綜藝", "戲劇", "電�
 const DEFAULTS = [
   {n:1,  name:"公視新聞",        cat:"新聞", type:"live", v:"hg4nYb3jE9A", ch:"UCexpzYDEnfmAvPSfG4xbcjA"},
   {n:2,  name:"華視新聞",        cat:"新聞", type:"live", v:"wM0g8EoUZ_E", ch:"UCDCJyLpbfgeVE9iZiEam-Kg"},
-  {n:3,  name:"台視新聞",        cat:"新聞", type:"live", v:"9iRAqBMakXY", ch:"UC8ROUUjHzEQm-ndb69CX8Ww"},
   {n:4,  name:"中視新聞",        cat:"新聞", type:"live", v:"TCnaIE_SAtM"},
   {n:5,  name:"民視新聞",        cat:"新聞", type:"live", v:"ylYJSBUgaMA", ch:"UC2VmWn8dAqkzlQqvy02E1PA"},
   {n:6,  name:"三立新聞",        cat:"新聞", type:"live", v:"yeYC0mbSIOo"},
@@ -407,10 +406,10 @@ function load(c, mode) {
   const resume = c.type === "list" && pr && pr.list === c._list;
   if (ctx && ctx.armT) clearTimeout(ctx.armT);
   ctx = {c, mode, firstVisit: c.type === "list" && !c.ord && !resume, shuffled:false, fixed:false, armed:false};
-  if (player && playerReady && mode !== "ch" && (c.type === "list" || c.v)) {
+  /* 只有直播台沿用同一個播放器（換台快）；輪播台一律重建播放器，保證不會殘留上一台的清單 */
+  if (player && playerReady && mode !== "ch" && c.type === "live" && c.v) {
     try {
-      if (c.type === "list") player.loadPlaylist({list:c._list, listType:"playlist", index:resume ? (pr.i || 0) : 0, startSeconds:resume ? Math.max(0, Math.floor(pr.t || 0) - 3) : 0});
-      else player.loadVideoById(c.v);
+      player.loadVideoById(c.v);
       player.setVolume(S.vol); if (muted) player.mute(); else player.unMute();
       ctx.armT = setTimeout(() => { if (ctx) ctx.armed = true; }, 6000);
       return;
