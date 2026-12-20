@@ -374,7 +374,7 @@ window.onYouTubeIframeAPIReady = () => { ytReady = true; if (started && cur) tun
 (function loadApi() { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
 
 function embedUrl(c, mode) {
-  const p = new URLSearchParams({autoplay:(ctx && ctx.c === c && ctx.randomStart) ? "0" : "1", controls:"0", disablekb:"1", rel:"0", playsinline:"1", iv_load_policy:"3", fs:"0", enablejsapi:"1", origin:location.origin});
+  const p = new URLSearchParams({autoplay:(ctx && ctx.c === c && ctx.randomStart) ? "0" : "1", controls:"0", disablekb:"1", rel:"0", playsinline:"1", iv_load_policy:"3", cc_load_policy:"0", fs:"0", enablejsapi:"1", origin:location.origin});
   if (c.type === "list") {
     const list = c._list || c.list;
     p.set("list", list); p.set("listType", "playlist");
@@ -463,6 +463,8 @@ function onState(e) {
   }
   if (e.data === 1 || e.data === 3) hideNoise();
   if (e.data === 1) ctx.skips = 0;
+  /* 動畫多半已內嵌字幕：輪播台每集開始播放時關掉 YouTube 的 CC 字幕，避免兩層字幕重疊 */
+  if (e.data === 1 && ctx && ctx.c && ctx.c.type === "list") hideCC(e.target);
   if (c.type === "list" && e.data === 1) {
     try { e.target.setLoop(true); } catch (x) {}
     if (!ctx.fixed) { ctx.fixed = true; try { e.target.setShuffle(false); } catch (x) {} }
@@ -568,6 +570,10 @@ function setVol(d) {
   $("vol").classList.remove("hide"); clearTimeout(volT); volT = setTimeout(() => $("vol").classList.add("hide"), 1800);
 }
 /* 暫停／播放、快進倒退（只給滑鼠點，不綁遙控器按鍵） */
+function hideCC(pl) {
+  const off = () => { try { pl.unloadModule("captions"); } catch (e) {} try { pl.unloadModule("cc"); } catch (e) {} };
+  off(); setTimeout(off, 1500);   // 有些影片字幕模組稍晚才載入，再關一次
+}
 function togglePause() {
   if (!player || !player.getPlayerState) return;
   try {
