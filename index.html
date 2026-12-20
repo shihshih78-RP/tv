@@ -163,7 +163,7 @@ body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#ff
   <div class="chs"><h2 id="gCat">&nbsp;</h2><div id="chList"></div></div>
   <div class="gside">
     <div><div id="gClock"></div><div id="gDate" style="color:var(--dim)"></div>
-      <div id="gBtns"><button data-g="close">✕ 關閉頻道表</button><button data-g="prev">⏮ 上一集</button><button data-g="next">下一集 ⏭</button><button data-g="mute">靜音</button></div></div>
+      <div id="gBtns"><button data-g="close">✕ 關閉頻道表</button><button data-g="prev">⏮ 上一集</button><button data-g="next">下一集 ⏭</button><button data-g="back">⏪ 倒退5分</button><button data-g="pause">⏯ 暫停/播放</button><button data-g="fwd">快進5分 ⏩</button></div></div>
     <div class="chelp">游標模式：<br>・畫面右側點一下＝下一台，左側＝上一台（游標停著連按 OK 就能一直轉）<br>・點畫面中間＝打開頻道表<br>・返回鍵＝關閉頻道表／回上一台</div>
     <div class="ghelp">
       <div><kbd>▲</kbd><kbd>▼</kbd>選台</div>
@@ -221,7 +221,9 @@ body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#ff
   <button data-a="prev" class="epc">⏮ 上一集</button>
   <button data-a="next" class="epc">下一集 ⏭</button>
   <button data-a="guide">頻道表</button>
-  <button data-a="mute">靜音</button>
+  <button data-a="back">⏪ 倒退5分</button>
+  <button data-a="pause">⏯ 暫停/播放</button>
+  <button data-a="fwd">快進5分 ⏩</button>
   <button data-a="full">全螢幕</button>
   <button data-a="setup">設定</button>
 </div>
@@ -262,7 +264,6 @@ const DEFAULTS = [
   {n:32, name:"哆啦A夢 231～330", cat:"卡通", type:"list", list:"PLVPjn-EsjIWs", ep0:231, sub:"國語 TV 版"},
   {n:33, name:"哆啦A夢 431～530", cat:"卡通", type:"list", list:"PLP1Efi9opMck", ep0:431, sub:"國語 TV 版"},
   {n:34, name:"哆啦A夢 小單元",  cat:"卡通", type:"list", list:"PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ"},
-  {n:35, name:"我們這一家",      cat:"卡通", type:"list", list:"PLfXNnmFCno2E"},
   {n:36, name:"新我們這一家",    cat:"卡通", type:"list", list:"PLBe8dtHgjhh8"},
   /* 動畫：ord = 依集數順序播放（第一次從第 1 集開始），之後接著上次進度 */
   {n:60, name:"暗殺教室",        cat:"動畫", type:"list", ord:true, list:"PLX9pMf3VLkCo", sub:"S1–S2"},
@@ -559,6 +560,26 @@ function setVol(d) {
   $("volT").textContent = S.vol === 0 ? "靜音" : "音量 " + S.vol;
   $("volB").style.width = S.vol + "%";
   $("vol").classList.remove("hide"); clearTimeout(volT); volT = setTimeout(() => $("vol").classList.add("hide"), 1800);
+}
+/* 暫停／播放、快進倒退（只給滑鼠點，不綁遙控器按鍵） */
+function togglePause() {
+  if (!player || !player.getPlayerState) return;
+  try {
+    if (player.getPlayerState() === 1) { player.pauseVideo(); toast("⏸ 已暫停", 1500); }
+    else { player.playVideo(); toast("▶ 繼續播放", 1500); }
+  } catch (e) {}
+}
+function seekBy(sec) {
+  if (!player || !player.getCurrentTime) return;
+  try {
+    const d = player.getDuration ? player.getDuration() : 0;
+    let t = player.getCurrentTime() + sec;
+    if (t < 0) t = 0;
+    if (d > 0 && t > d - 3) t = d - 3;
+    player.seekTo(t, true);
+    const m = Math.floor(t / 60), ss = String(Math.floor(t % 60)).padStart(2, "0");
+    toast((sec > 0 ? "⏩ 快進 5 分鐘" : "⏪ 倒退 5 分鐘") + "（" + m + ":" + ss + "）", 1800);
+  } catch (e) {}
 }
 function toggleMute() {
   autoMuted = false; muted = !muted;
@@ -872,11 +893,14 @@ $("gBtns").addEventListener("click", e => {
   const g = b.dataset.g;
   if (g === "close") closeGuide();
   else if (g === "prev" || g === "next") epStep(g === "next" ? 1 : -1);
-  else if (g === "mute") toggleMute();
+  else if (g === "pause") togglePause();
+  else if (g === "back" || g === "fwd") seekBy(g === "fwd" ? 300 : -300);
 });
 $("ctrl").addEventListener("click", e => {
   const a = e.target.closest("button"); if (!a) return; showCtrl();
   const k = a.dataset.a;
+  if (k === "pause") { togglePause(); return; }
+  if (k === "back" || k === "fwd") { seekBy(k === "fwd" ? 300 : -300); return; }
   if (k === "full") { const el = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen && el.requestFullscreen()).catch && 0; return; }
   action(k);
 });
