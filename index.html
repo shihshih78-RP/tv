@@ -216,8 +216,8 @@ body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#ff
 #start .go{display:inline-block;margin-top:3vh;background:var(--acc);color:#111;font-weight:900;font-size:clamp(20px,2.2vw,32px);padding:.5em 1.4em;border-radius:999px}
 </style>
 <div id="ctrl" class="hide">
-  <button data-a="down">▼ 上一台</button>
-  <button data-a="up">▲ 下一台</button>
+  <button data-a="up">▲ 上一台</button>
+  <button data-a="down">▼ 下一台</button>
   <button data-a="prev" class="epc">⏮ 上一集</button>
   <button data-a="next" class="epc">下一集 ⏭</button>
   <button data-a="guide">頻道表</button>
@@ -807,8 +807,8 @@ function action(k) {
   if (k !== "mute") clearAutoMute();
   if (!$("setup").classList.contains("hide")) { if (k === "back") closeSetup(); return; }
   if (!$("guide").classList.contains("hide")) { guideKey(k === "guide" ? "back" : k); return; }
-  if (k === "up") tune(curIdx + 1, false, 500);
-  else if (k === "down") tune(curIdx - 1, false, 500);
+  if (k === "up") tune(curIdx - 1, false, 500);
+  else if (k === "down") tune(curIdx + 1, false, 500);
   else if (k === "left") { cur && cur.type === "weather" ? cityStep(-1) : cur && cur.type === "list" ? epStep(-1) : showBanner(); }
   else if (k === "right") { cur && cur.type === "weather" ? cityStep(1) : cur && cur.type === "list" ? epStep(1) : showBanner(); }
   else if (k === "ok" || k === "guide") openGuide();
