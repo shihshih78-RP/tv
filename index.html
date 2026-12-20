@@ -19,10 +19,11 @@ button,input,select{font:inherit;color:inherit}
 <body>
 
 <style>
-#stage{position:fixed;inset:0;background:transparent}
+/* 不用 position:fixed：部分 Android 投影機的 Chrome 會因此只播聲音、沒有畫面 */
+#stage{position:relative;width:100%;height:100vh;background:transparent}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
-/* 除錯開關：網址加 ?t=static,ptr,bare,api0,font0（可組合） */
-body.t-static #stage{position:relative;height:100vh}
+/* 除錯開關：網址加 ?t=fixed,ptr,bare,api0,font0（可組合） */
+body.t-fixed #stage{position:fixed;inset:0;height:auto}
 body.t-ptr #stage iframe{pointer-events:auto}
 body.t-bare #banner,body.t-bare #numIn,body.t-bare #vol,body.t-bare #toast,body.t-bare #ctrl,body.t-bare #catcher,body.t-bare #noise{display:none!important}
 #catcher{position:fixed;inset:0;z-index:5}
@@ -331,7 +332,7 @@ function parseInput(s) {
 /* ===== YouTube 播放器 ===== */
 let ytReady = false, player = null, cur = null, curIdx = 0, attempt = 0, muted = false, started = false, playWatch;
 window.onYouTubeIframeAPIReady = () => { ytReady = true; if (started && cur) tune(curIdx, true); };
-const SHORT = {"1":"api0,bare,static,ptr,font0", "2":"api0", "3":"bare", "4":"static", "5":"ptr"};
+const SHORT = {"1":"api0,bare,ptr,font0", "2":"api0", "3":"bare", "4":"fixed", "5":"ptr"};
 const qs = location.search.replace(/^\?/, "");
 const T = (SHORT[qs] || new URLSearchParams(location.search).get("t") || "").split(",").filter(Boolean);
 for (const k of T) document.body.classList.add("t-" + k);
