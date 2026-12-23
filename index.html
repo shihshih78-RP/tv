@@ -280,7 +280,9 @@ const DEFAULTS = [
   {n:32, name:"哆啦A夢 231～330", cat:"卡通", type:"list", list:"PLVPjn-EsjIWs", ep0:231, sub:"國語 TV 版"},
   {n:33, name:"哆啦A夢 431～530", cat:"卡通", type:"list", list:"PLP1Efi9opMck", ep0:431, sub:"國語 TV 版"},
   {n:34, name:"哆啦A夢 小單元",  cat:"卡通", type:"list", list:"PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ"},
+  {n:35, name:"拉拉熊",          cat:"卡通", type:"list", list:"PLVX7FeuKaWWI"},
   {n:36, name:"新我們這一家",    cat:"卡通", type:"list", list:"PLBe8dtHgjhh8"},
+  {n:37, name:"熊熊遇見你",      cat:"卡通", type:"list", list:"PLiz2R-QaHSOs-EmWNh_UCw3XEmcWZ4j-e"},
   /* 動畫：ord = 依集數順序播放（第一次從第 1 集開始），之後接著上次進度 */
   {n:60, name:"暗殺教室",        cat:"動畫", type:"list", ord:true, list:"PLX9pMf3VLkCo", sub:"S1–S2"},
   {n:61, name:"魔導少年",        cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuV5YgOxspHVEBo_YT_LF7jd"},
@@ -311,15 +313,34 @@ const DEFAULTS = [
   {n:86, name:"路人超能100",     cat:"動畫", type:"list", ord:true, list:"PLNJvc27EkJuc", sub:"S1–S3"},
   {n:87, name:"獵人 HUNTER×HUNTER", cat:"動畫", type:"list", ord:true, list:"PL12UaAf_xzfpKcfwYnYgUHeofmq2jRvv8"},
   {n:88, name:"工作細胞",        cat:"動畫", type:"list", ord:true, list:"PL12UaAf_xzfpFCbZNecV9mBtcXeeCGR8W"},
+  {n:100, name:"關於我轉生變成史萊姆這檔事", cat:"動畫", type:"list", ord:true, list:"PLT80W9u3t3Wc", sub:"S1–S2"},
+  {n:101, name:"擅長捉弄人的高木同學 第三季", cat:"動畫", type:"list", ord:true, list:"PL12UaAf_xzfoy0YU-yiND4M-7Mf1-AgW6", sub:"S3"},
+  {n:102, name:"葬送的芙莉蓮", cat:"動畫", type:"list", ord:true, list:"PLBfXfKRiIs1A", sub:"S1–S2"},
+  {n:103, name:"進擊的巨人", cat:"動畫", type:"list", ord:true, list:"PLFlphUH5ofro", sub:"S1–S5"},
+  {n:104, name:"無職轉生", cat:"動畫", type:"list", ord:true, list:"PLRkSE0VkA2yY", sub:"S1–S3"},
+  {n:105, name:"Re:從零開始的異世界生活", cat:"動畫", type:"list", ord:true, list:"PLS7ZX4b_NaQo", sub:"S1–S4"},
+  {n:106, name:"科學超電磁砲", cat:"動畫", type:"list", ord:true, list:"PLPxqaqPoolfQ", sub:"S1–S2"},
+  {n:107, name:"帶著智慧型手機闖蕩異世界", cat:"動畫", type:"list", ord:true, list:"PLYfylnSCBqz4"},
+  {n:108, name:"FX戰士久留美", cat:"動畫", type:"list", ord:true, list:"PLcsS6p8iu5r4"},
+  {n:109, name:"為美好的世界獻上爆焰！", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtSU3vRZzLcnwWb1MhsPFPSh"},
+  {n:110, name:"盜墓王", cat:"動畫", type:"list", ord:true, list:"PLUJFQAoO5V4k"},
+  {n:111, name:"香格里拉・開拓異境", cat:"動畫", type:"list", ord:true, list:"PLPoYhfUCZwjM", sub:"S1–S2"},
+  {n:112, name:"JoJo的奇幻冒險", cat:"動畫", type:"list", ord:true, list:"PLQFHWWAdQTe4", sub:"S1–S4"},
+  {n:113, name:"膽大黨", cat:"動畫", type:"list", ord:true, list:"PLZjJCG7r29gg"},
   /* 電影 */
   {n:90, name:"蠟筆小新電影院",  cat:"電影", type:"list", list:"PLDfDiflGwSuVs0hRi_ireCbxNtEYDPDVx", sub:"劇場版隨機播"},
   {n:91, name:"我們這一家電影版", cat:"電影", type:"list", list:"PLDfDiflGwSuWikD-8PbvX22Vu04G0DY3b"},
+  {n:92, name:"劇場版 擅長捉弄人的高木同學", cat:"電影", type:"list", ord:true, vid:"rgeoebNJksk"},
+  {n:93, name:"暗殺教室 劇場版", cat:"電影", type:"list", ord:true, vid:"ht0pg7-rijE", sub:"365日倒數計時"},
+  {n:94, name:"劇場版 間諜家家酒", cat:"電影", type:"list", ord:true, vid:"O6Vn5ZWf_Rg", sub:"CODE:White"},
   {n:40, name:"東森綜合2台",     cat:"綜藝", type:"live", v:"cimbpAZUjzw"},
   {n:41, name:"天才衝衝衝",      cat:"綜藝", type:"live", v:"0ePhPlTJbGo", sub:"華視綜藝"},
   {n:42, name:"綜藝一級棒",      cat:"綜藝", type:"live", v:"9gx5EIyHmsw"},
   {n:43, name:"豬哥會社",        cat:"綜藝", type:"live", v:"v8MUGB4vst8"},
   {n:44, name:"萬秀豬王",        cat:"綜藝", type:"live", v:"ADDSmXoPDY8", sub:"中視經典綜藝"},
   {n:45, name:"57怪奇物語",      cat:"綜藝", type:"live", v:"5sFglcMEm7I"},
+  {n:46, name:"綜藝大集合",      cat:"綜藝", type:"live", v:"xQwzLc7hWOI", sub:"民視綜藝 24H"},
+  {n:47, name:"綜藝玩很大",      cat:"綜藝", type:"live", ch:"UCQU5uVTG8h9LToACKrm1LMA", sub:"24 小時直播"},
   {n:50, name:"包青天",          cat:"戲劇", type:"live", v:"o8zhfqIIpj4", sub:"華視戲劇"},
   {n:51, name:"新兵日記",        cat:"戲劇", type:"live", v:"65bIk97v35Q", sub:"民視戲劇館"},
   {n:52, name:"台灣奇案",        cat:"戲劇", type:"live", v:"NyrdWXddfR4", sub:"民視戲劇館"},
@@ -386,9 +407,14 @@ window.onYouTubeIframeAPIReady = () => { ytReady = true; if (started && cur) tun
 function embedUrl(c, mode) {
   const p = new URLSearchParams({autoplay:(ctx && ctx.c === c && ctx.randomStart) ? "0" : "1", controls:"0", disablekb:"1", rel:"0", playsinline:"1", iv_load_policy:"3", cc_load_policy:"0", fs:"0", enablejsapi:"1", origin:location.origin});
   if (c.type === "list") {
-    const list = c._list || c.list;
-    p.set("list", list); p.set("listType", "playlist");
+    const list = c._list || c.vid || c.list;
     const pr = S.prog[c.n];
+    if (c.vid) {   /* 單一影片（電影）：當成只有一集的清單，進度條、記住看到哪都照常 */
+      p.set("playlist", c.vid);
+      if (pr && pr.list === list) p.set("start", String(Math.max(0, Math.floor(pr.t || 0) - 3)));
+      return "https://www.youtube.com/embed/" + encodeURIComponent(c.vid) + "?" + p;
+    }
+    p.set("list", list); p.set("listType", "playlist");
     if (pr && pr.list === list) { p.set("index", String(pr.i || 0)); p.set("start", String(Math.max(0, Math.floor(pr.t || 0) - 3))); }
     return "https://www.youtube.com/embed/videoseries?" + p;
   }
@@ -430,7 +456,7 @@ function load(c, mode) {
   if (c.type === "list") {
     if (mode === "alt" && c.alt) c._list = c.alt;
     else if (c.lists && c.lists.length) c._list = (pr && c.lists.includes(pr.list)) ? pr.list : c.lists[Math.floor(Math.random() * c.lists.length)];
-    else c._list = c.list;
+    else c._list = c.vid || c.list;
   }
   const resume = c.type === "list" && pr && pr.list === c._list;
   if (ctx && ctx.armT) clearTimeout(ctx.armT);
@@ -528,7 +554,7 @@ function onPlayError(c, mode, code) {
             : (code === 100) ? "這段直播已結束或被移除（電視台可能換了新的直播網址）。"
             : (code === 153) ? "播放器沒拿到網頁來源資訊，請確認是用 https 網址開啟這個頁面，而不是直接開檔案。"
             : "目前無法播放（錯誤代碼 " + code + "）。";
-  const yt = c.v ? "https://www.youtube.com/watch?v=" + c.v : c.list ? "https://www.youtube.com/playlist?list=" + c.list : "https://www.youtube.com/channel/" + c.ch;
+  const yt = (c.v || c.vid) ? "https://www.youtube.com/watch?v=" + (c.v || c.vid) : c.list ? "https://www.youtube.com/playlist?list=" + c.list : "https://www.youtube.com/channel/" + c.ch;
   showNoise(c.n + "  " + c.name + "　訊號中斷", esc(why) + "<br>可以在「設定」貼上新的直播網址，或按 ▲▼ 換到別台。<br><a href='" + esc(yt) + "' target='_blank' rel='noopener'>在 YouTube 開啟這一台</a>");
 }
 
@@ -696,7 +722,7 @@ function renderGuide() {
       + (helpOpen ? HELP_HTML : "");
     return;
   }
-  $("chList").innerHTML = catList().map((c, i) => "<div class='ch" + (i === gSel && gFocus === "list" ? " focus" : "") + (cur && c.n === cur.n ? " now" : "") + "' data-n='" + c.n + "'><span class='n'>" + c.n + "</span><span class='t'>" + esc(c.name) + (c.sub ? "<small>" + esc(c.sub) + "</small>" : "") + "</span><span class='tg'>" + (c.type === "list" ? "<span class='epb' data-ep='" + c.n + "'>選集 ▶</span>" : "") + tagHtml(c) + "</span></div>").join("");
+  $("chList").innerHTML = catList().map((c, i) => "<div class='ch" + (i === gSel && gFocus === "list" ? " focus" : "") + (cur && c.n === cur.n ? " now" : "") + "' data-n='" + c.n + "'><span class='n'>" + c.n + "</span><span class='t'>" + esc(c.name) + (c.sub ? "<small>" + esc(c.sub) + "</small>" : "") + "</span><span class='tg'>" + (c.type === "list" && !c.vid ? "<span class='epb' data-ep='" + c.n + "'>選集 ▶</span>" : "") + tagHtml(c) + "</span></div>").join("");
   const el = $("chList").querySelector(".focus"); if (el) el.scrollIntoView({block:"nearest"});
 }
 /* ===== 選集 ===== */
@@ -760,7 +786,7 @@ function guideKey(k) {
   if (k === "up") gSel = Math.max(0, gSel - 1);
   else if (k === "down") gSel = Math.min(Math.max(0, list.length - 1), gSel + 1);
   else if (k === "left") gFocus = "cat";
-  else if (k === "right") { const c = list[gSel]; if (c && c.type === "list") { openEp(c); return; } }
+  else if (k === "right") { const c = list[gSel]; if (c && c.type === "list" && !c.vid) { openEp(c); return; } }
   else if (k === "ok") { if (cs[gCat] === "設定") { closeGuide(); openSetup(); return; } const c = list[gSel]; closeGuide(); goFS(); if (c && !(cur && c.n === cur.n)) tuneNum(c.n); return; }
   else if (k === "back") { closeGuide(); return; }
   renderGuide();
@@ -793,7 +819,7 @@ function openSetup() {
   setTimeout(() => $("sClose").focus(), 50);
 }
 function closeSetup() { $("setup").classList.add("hide"); setTimeout(refocus, 0); buildChannels(); const i = CH.findIndex(c => cur && c.n === cur.n); if (i >= 0) curIdx = i; }
-function srcText(c) { return c.type === "weather" ? "（內建）" : c.type === "list" ? "https://www.youtube.com/playlist?list=" + c.list : c.v ? "https://www.youtube.com/watch?v=" + c.v : c.ch || ""; }
+function srcText(c) { return c.type === "weather" ? "（內建）" : c.type === "list" ? (c.vid ? "https://www.youtube.com/watch?v=" + c.vid : "https://www.youtube.com/playlist?list=" + c.list) : c.v ? "https://www.youtube.com/watch?v=" + c.v : c.ch || ""; }
 function renderSetup() {
   const all = new Map();
   for (const d of DEFAULTS) all.set(d.n, Object.assign({}, d, S.edits[d.n] || {}));
