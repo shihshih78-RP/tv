@@ -489,6 +489,7 @@ function load(c, mode) {
   if (!ytReady || !window.YT || !YT.Player) return;
   player = new YT.Player(f, {events:{
     onReady: e => {
+      relayoutPlayer();
       playerReady = true;
       try { e.target.setVolume(S.vol); if (muted) e.target.mute(); else e.target.unMute(); } catch (x) {}
       if (ctx && ctx.randomStart) startRandom(e.target, ctx); else { try { e.target.playVideo(); } catch (x) {} }
@@ -1058,7 +1059,22 @@ function fitVH() {
   const h = window.innerHeight || document.documentElement.clientHeight;
   if (h) document.documentElement.style.setProperty("--vh", h + "px");
   if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+  relayoutPlayer();
 }
+/* iPhone 轉向或視窗大小改變後，YouTube 播放器有時還照舊尺寸排版，畫面會偏到一邊被切掉。
+   這裡在尺寸改變後通知播放器重新排版，並讓 iframe 重新量一次大小。 */
+let relayT;
+function relayoutPlayer() {
+  clearTimeout(relayT);
+  relayT = setTimeout(() => {
+    const f = document.querySelector("#stage iframe"); if (!f) return;
+    const st = $("stage"), w = st.clientWidth + 6, hh = st.clientHeight + 6;
+    try { if (player && player.setSize) player.setSize(w, hh); } catch (e) {}
+    f.style.width = (w - 1) + "px";
+    requestAnimationFrame(() => { f.style.width = ""; f.style.height = ""; });
+  }, 250);
+}
+window.addEventListener("orientationchange", () => { setTimeout(fitVH, 300); setTimeout(fitVH, 900); });
 fitVH();
 window.addEventListener("resize", fitVH);
 document.addEventListener("fullscreenchange", () => { fitVH(); setTimeout(fitVH, 300); setTimeout(fitVH, 1000); });
