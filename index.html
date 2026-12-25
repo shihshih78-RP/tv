@@ -32,7 +32,13 @@ body.mHide #stage{height:0;overflow:hidden}
 #kb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0}
 /* 播放器上下左右各多出 3px（超出畫面），把影片或瀏覽器邊緣的細白線推到螢幕外 */
 #stage{overflow:hidden;background:#000}
-#stage iframe{position:absolute;top:-3px;left:-3px;width:calc(100% + 6px);height:calc(100% + 6px);border:0;pointer-events:none;background:#000;display:block}
+/* 播放器固定成 16:9、置中，多出來的地方由網頁補黑邊。
+   iPhone 登入後的播放清單播放器，在比 16:9 更寬的橫向螢幕會把影片靠右擺，播放器剛好 16:9 就沒有空間可以偏 */
+#stage iframe{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:calc(100% + 6px);height:calc(100% + 6px);
+  width:min(calc(100vw + 6px), calc(var(--vh,100vh) * 16 / 9 + 6px));
+  height:min(calc(var(--vh,100vh) + 6px), calc(100vw * 9 / 16 + 6px));
+  border:0;pointer-events:none;background:#000;display:block}
 #catcher{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5}
 /* 游標模式（電視版 Firefox 會把方向鍵變成游標）：左右兩側是換台區，點中間開頻道表 */
 body.cur #catcher{display:block}
@@ -1068,7 +1074,7 @@ function relayoutPlayer() {
   clearTimeout(relayT);
   relayT = setTimeout(() => {
     const f = document.querySelector("#stage iframe"); if (!f) return;
-    const st = $("stage"), w = st.clientWidth + 6, hh = st.clientHeight + 6;
+    const r = f.getBoundingClientRect(), w = Math.round(r.width), hh = Math.round(r.height);
     try { if (player && player.setSize) player.setSize(w, hh); } catch (e) {}
     f.style.width = (w - 1) + "px";
     requestAnimationFrame(() => { f.style.width = ""; f.style.height = ""; });
