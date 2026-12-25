@@ -711,7 +711,13 @@ function openGuide() {
 }
 let helpOpen = false;
 /* 登入 YouTube：在同一個視窗打開 YouTube 行動版，讓登入資訊存在這個網頁 App 自己的空間 */
-function ytLogin() { saveProgress && saveProgress(); location.href = "https://m.youtube.com/"; }
+/* 直接連 youtube.com 會被 iPhone 轉去 YouTube App，所以改走 Google 的 YouTube 登入頁（不會被 App 攔走），
+   登入完成後 Google 會自動帶回 YouTube 網頁並寫入 YouTube 的登入資訊 */
+function ytLogin() {
+  try { saveProgress(); } catch (e) {}
+  const next = "https://www.youtube.com/signin?action_handle_signin=true&app=desktop&hl=zh-TW&next=%2F";
+  location.href = "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&hl=zh-TW&continue=" + encodeURIComponent(next);
+}
 const HELP_HTML = "<div class='helpbox'>"
  + "<h3>看電視時</h3><div><kbd>▲</kbd><kbd>▼</kbd>換台　<kbd>OK</kbd>打開頻道表</div><div><kbd>◀</kbd><kbd>▶</kbd>輪播台換上一集／下一集・氣象台換縣市</div><div>也可以直接按數字鍵選台</div>"
  + "<h3>頻道表</h3><div><kbd>▲</kbd><kbd>▼</kbd>選台　<kbd>OK</kbd>收看（在正在收看的台按 OK＝關閉頻道表）</div><div><kbd>◀</kbd>回到分類欄，再用 <kbd>▲▼</kbd> 換分類</div><div><kbd>▶</kbd>輪播台打開選集，選集裡 <kbd>▲▼</kbd> 一次跳 10 集</div><div>右上角 ⏪ ⏯ ⏩：倒退 5 分／暫停播放／快進 5 分（用滑鼠點）</div><div>最下面的進度條：目前集數、節目名稱與播放進度，直播台是整條紅色</div><div>20 秒沒操作，頻道表會自動關閉</div>"
@@ -729,7 +735,7 @@ function renderGuide() {
   if (cs[gCat] === "設定") {
     const f = i => (gFocus === "list" && gSel === i ? " focus" : "");
     $("chList").innerHTML = "<div class='ch" + f(0) + "' data-setup='1'><span class='n'>⚙</span><span class='t'>開啟頻道設定<small>新增頻道・更新網址</small></span><span></span></div>"
-      + "<div class='ch" + f(1) + "' data-ytlogin='1'><span class='n'>▶</span><span class='t'>登入 YouTube<small>整個視窗換成 YouTube，登入後從螢幕左邊緣往右滑回來</small></span><span></span></div>"
+      + "<div class='ch" + f(1) + "' data-ytlogin='1'><span class='n'>▶</span><span class='t'>登入 YouTube<small>整個視窗換成 Google 登入頁，登入後從螢幕左邊緣往右滑回來</small></span><span></span></div>"
       + "<div class='ch" + f(2) + "' data-help='1'><span class='n'>？</span><span class='t'>操作說明<small>" + (helpOpen ? "再按一次收起" : "按 OK 顯示完整說明") + "</small></span><span></span></div>"
       + (helpOpen ? HELP_HTML : "");
     return;
