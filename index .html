@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 從 iPhone／Android 主畫面打開時，用全螢幕的網頁 App 模式（沒有網址列） -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="網路電視">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>家用網頁電視</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#05070c;--ink:#f3f5f8;--dim:#9aa3b2;--panel:rgba(10,14,24,.86);--line:rgba(255,255,255,.12);--acc:#ffb020;--live:#ff3b3b;--sel:#2d6cff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:18px/1.45 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden;cursor:default}
+button,input,select{font:inherit;color:inherit}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* 不用 position:fixed：部分 Android 投影機的 Chrome 會因此只播聲音、沒有畫面 */
+html,body{overflow:hidden;background:#000}
+#stage{position:relative;width:100%;height:100vh;height:var(--vh,100vh);background:transparent}
+body.mHide #stage{height:0;overflow:hidden}
+#kb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0}
+/* 播放器上下左右各多出 3px（超出畫面），把影片或瀏覽器邊緣的細白線推到螢幕外 */
+#stage{overflow:hidden;background:#000}
+#stage iframe{position:absolute;top:-3px;left:-3px;width:calc(100% + 6px);height:calc(100% + 6px);border:0;pointer-events:none;background:#000;display:block}
+#catcher{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5}
+/* 游標模式（電視版 Firefox 會把方向鍵變成游標）：左右兩側是換台區，點中間開頻道表 */
+body.cur #catcher{display:block}
+#zL,#zR{position:fixed;top:0;bottom:0;width:20vw;z-index:6;display:none;align-items:center;justify-content:center;font-size:clamp(22px,2.6vw,40px);font-weight:900;color:#fff;opacity:0;transition:opacity .2s;text-shadow:0 2px 12px #000;cursor:pointer}
+#zL{left:0;background:linear-gradient(90deg,rgba(0,0,0,.6),rgba(0,0,0,0))}
+#zR{right:0;background:linear-gradient(270deg,rgba(0,0,0,.6),rgba(0,0,0,0))}
+body.cur #zL,body.cur #zR{display:flex}
+body.cur #zL:hover,body.cur #zR:hover,#zL.flash,#zR.flash{opacity:1}
+#noise{position:fixed;top:0;right:0;bottom:0;left:0;z-index:4;display:grid;place-items:center;text-align:center;background:#06080d;padding:24px}
+#noise h2{font-size:clamp(28px,4vw,48px);margin:0 0 8px}
+#noise p{color:var(--dim);margin:4px 0;max-width:40em}
+#noise a{color:var(--acc)}
+</style>
+<div id="stage"></div>
+<div id="noise" class="hide"><div><h2 id="noiseT">訊號中斷</h2><p id="noiseP"></p></div></div>
+<div id="catcher"></div>
+<button id="kb" aria-label="遙控器"></button>
+<div id="zL">◀ 上一台</div>
+<div id="zR">下一台 ▶</div>
+
+<style>
+#weather{position:fixed;top:0;right:0;bottom:0;left:0;z-index:7;background:linear-gradient(160deg,#0b3a6b 0%,#0a2747 55%,#071a30 100%);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:3vw;padding:5vh 4vw 4vh}
+#weather h1{margin:0;font-size:clamp(30px,4.2vw,60px);font-weight:900;line-height:1.05}
+.wsub{color:#bcd3ee;margin:.4em 0 2vh;font-size:clamp(15px,1.5vw,22px)}
+.wnow{display:flex;align-items:center;gap:2.5vw;margin-bottom:3vh}
+.wnow .big{font-size:clamp(70px,11vw,170px);font-weight:900;line-height:1}
+.wnow .big small{font-size:.35em;font-weight:700;vertical-align:top}
+.wnow .desc{font-size:clamp(20px,2.2vw,34px);font-weight:700}
+.wnow .meta{color:#bcd3ee;font-size:clamp(14px,1.3vw,20px)}
+.wico{width:clamp(80px,9vw,140px);height:auto;flex:none}
+.wdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.8vw}
+.wd{background:rgba(255,255,255,.08);border-radius:14px;padding:1.4vh .4vw;text-align:center}
+.wd b{display:block;font-size:clamp(14px,1.3vw,20px)}
+.wd svg{width:62%;height:auto;margin:.6vh auto}
+.wd .hi{font-weight:900;font-size:clamp(16px,1.6vw,26px)}
+.wd .lo{color:#9fbadb}
+.wd .pp{color:#7fd0ff;font-size:clamp(12px,1vw,16px)}
+.wside{background:rgba(0,0,0,.22);border-radius:18px;padding:2.5vh 1.6vw;overflow:hidden;display:flex;flex-direction:column}
+.wside h3{margin:0 0 1.2vh;font-size:clamp(16px,1.5vw,24px)}
+.wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6vh 1.2vw;flex:1;align-content:start}
+.wc{display:flex;justify-content:space-between;align-items:center;padding:.5vh .6vw;border-radius:8px;font-size:clamp(13px,1.15vw,19px)}
+.wc.on{background:var(--acc);color:#111;font-weight:700}
+.wc span:last-child{font-weight:700}
+.wbtns{display:flex;flex-wrap:wrap;margin:0 0 2vh}
+.wbtns button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:12px;min-height:48px;padding:0 16px;margin:0 10px 10px 0;font-weight:700;font-size:clamp(14px,1.3vw,20px);cursor:pointer}
+.wbtns button:hover{background:var(--acc);color:#111}
+.wc{cursor:pointer}
+.whint{color:#9fbadb;font-size:clamp(12px,1vw,15px);margin-top:1.2vh}
+@media(max-width:800px){#weather{grid-template-columns:1fr;overflow:auto}.wdays{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<section id="weather" class="hide" aria-label="氣象台">
+  <div>
+    <div class="wbtns" id="wBtns"><button data-w="-1">◀ 上一個縣市</button><button data-w="1">下一個縣市 ▶</button><button data-w="guide">頻道表</button></div>
+    <h1 id="wCity">氣象台</h1>
+    <div class="wsub" id="wSub">資料載入中…</div>
+    <div class="wnow"><div id="wIcon"></div><div><div class="big" id="wTemp">--<small>°C</small></div><div class="desc" id="wDesc"></div><div class="meta" id="wMeta"></div></div></div>
+    <div class="wdays" id="wDays"></div>
+  </div>
+  <div class="wside">
+    <h3>全台各地現在</h3>
+    <div class="wgrid" id="wGrid"></div>
+    <div class="whint">按 ◀ ▶ 或點縣市名稱切換・資料來源 Open-Meteo 數值預報，僅供參考；颱風、豪雨等警特報請以中央氣象署為準</div>
+  </div>
+</section>
+
+<style>
+#banner{position:fixed;left:3vw;right:30vw;bottom:11vh;max-height:17vh;z-index:20;display:flex;align-items:center;gap:2vw;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:2vh 2.2vw;transition:opacity .25s}
+#banner.off{opacity:0;pointer-events:none}
+/* 進度條：固定在最下方，比頻道表高一層、比設定頁低一層 */
+#pbar{position:fixed;left:3vw;right:3vw;bottom:2vh;height:7vh;min-height:44px;z-index:45;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:.8vh;background:rgba(6,9,16,.82);border:1px solid var(--line);border-radius:12px;padding:0 1.4vw;pointer-events:none;transition:opacity .25s}
+#pbar.off{opacity:0}
+#pTop{display:flex;align-items:baseline;gap:1vw;font-size:clamp(13px,1.25vw,19px);white-space:nowrap;min-width:0}
+#pCh{color:var(--acc);font-weight:800;flex:none}
+#pEp{font-weight:700;flex:none}
+#pTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+#pTime{flex:none;color:var(--dim);font-variant-numeric:tabular-nums}
+#pTrack{height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+#pFill{height:100%;width:0;background:var(--acc);border-radius:3px}
+#pbar.live #pFill{width:100%!important;background:#e5322d}
+#pbar.notrack #pTrack{display:none}
+.helpbox{margin-top:1.5vh;color:var(--ink);font-size:clamp(12px,1.1vw,17px);line-height:1.75;padding:1.5vh 1vw;border-top:1px solid var(--line)}
+.helpbox h3{margin:1vh 0 .3vh;font-size:1em;color:var(--acc)}
+.helpbox kbd{display:inline-block;min-width:1.8em;text-align:center;border:1px solid var(--line);border-radius:6px;padding:0 .4em;margin-right:.3em}
+#bNum{font-size:clamp(44px,6vw,88px);font-weight:900;color:var(--acc);line-height:1;min-width:2ch;text-align:center}
+#bName{font-size:clamp(24px,3vw,42px);font-weight:900;line-height:1.1}
+#bInfo{color:var(--dim);font-size:clamp(14px,1.4vw,20px);margin-top:.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:.72em;font-weight:700;padding:.1em .55em;border-radius:6px;margin-right:.5em;vertical-align:middle}
+.tag.live{background:var(--live)}.tag.list{background:#3a7a3a}.tag.wx{background:#1f6fb5}
+#bClock{margin-left:auto;text-align:right;font-size:clamp(22px,2.4vw,36px);font-weight:700}
+#bClock small{display:block;font-size:.5em;color:var(--dim);font-weight:400}
+#numIn{position:fixed;bottom:11vh;right:3vw;width:24vw;text-align:center;z-index:30;font-size:clamp(50px,7vw,100px);line-height:1;font-weight:900;color:var(--acc);text-shadow:0 4px 18px #000}
+#vol{position:fixed;bottom:7vh;right:3vw;width:24vw;justify-content:center;z-index:30;background:var(--panel);border-radius:40px;padding:12px 24px;display:flex;align-items:center;gap:14px;font-weight:700}
+#vol i{display:block;width:12vw;height:10px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
+#vol i b{display:block;height:100%;background:var(--acc)}
+#toast{position:fixed;bottom:11vh;right:3vw;width:24vw;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 18px;font-size:clamp(14px,1.3vw,20px)}
+</style>
+<div id="banner" class="off">
+  <div id="bNum">--</div>
+  <div><div id="bName"></div><div id="bInfo"></div></div>
+  <div id="bClock"></div>
+</div>
+<div id="pbar" class="off"><div id="pTop"><span id="pCh"></span><span id="pEp"></span><span id="pTitle"></span><span id="pTime"></span></div><div id="pTrack"><div id="pFill"></div></div></div>
+<div id="numIn" class="hide"></div>
+<div id="vol" class="hide"><span id="volT">音量</span><i><b id="volB"></b></i></div>
+<div id="toast" class="hide"></div>
+
+<style>
+#guide{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:linear-gradient(90deg,rgba(4,6,12,.96) 0%,rgba(4,6,12,.9) 55%,rgba(4,6,12,.55) 100%);display:grid;grid-template-columns:minmax(0,12vw) minmax(0,56vw) 1fr;gap:2vw;padding:5vh 3vw 11vh}
+#guide h2{margin:0 0 2vh;font-size:clamp(24px,2.6vw,38px);font-weight:900}
+.cats{display:flex;flex-direction:column;gap:.8vh}
+.cat{padding:1.2vh 1vw;border-radius:10px;font-weight:700;font-size:clamp(16px,1.6vw,24px);color:var(--dim);cursor:pointer}
+.cat.on{color:var(--ink);background:rgba(255,255,255,.1)}
+.cat.on.focus{background:var(--sel)}
+.chs{overflow:hidden;display:flex;flex-direction:column}
+#chList{overflow-y:auto;scrollbar-width:none;flex:1}
+.ch{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;align-items:center;gap:1vw;padding:1.1vh 1vw;border-radius:10px;cursor:pointer;font-size:clamp(16px,1.6vw,24px)}
+.ch .n{color:var(--acc);font-weight:900;text-align:right}
+.ch .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.ch .t small{color:var(--dim);font-weight:400;margin-left:.5em}
+.ch.now .t::after{content:"  正在收看";color:var(--acc);font-size:.75em}
+.ch.focus{background:var(--sel)}
+.tg{display:flex;align-items:center}
+.epb{display:none;font-size:.72em;font-weight:700;padding:.1em .55em;margin-right:.5em;border-radius:6px;border:1px solid rgba(255,255,255,.5);cursor:pointer}
+.ch.focus .epb,body.cur .epb{display:inline-block}
+body.cur .epb:hover{background:var(--acc);color:#111}
+#chList.epmode{display:block}
+.epg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.6vw;padding-right:.4vw}
+.ep{text-align:center;padding:1.1vh 0;border-radius:8px;background:rgba(255,255,255,.08);font-weight:700;font-size:clamp(14px,1.4vw,22px);cursor:pointer}
+.ep.now{color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.ep.focus{background:var(--sel);color:#fff}
+body.cur .ep:hover{background:rgba(45,108,255,.55)}
+.eplo,.ephint{color:var(--dim);margin-top:1.5vh;font-size:clamp(14px,1.3vw,20px)}
+.ch.focus .n,.ch.focus .t small{color:#fff}
+.ghelp{color:var(--dim);font-size:clamp(13px,1.15vw,17px);align-self:end;line-height:1.8}
+.ghelp kbd{display:inline-block;min-width:1.8em;text-align:center;border:1px solid var(--line);border-radius:6px;padding:0 .4em;margin-right:.3em;color:var(--ink)}
+#gClock{font-size:clamp(28px,3vw,46px);font-weight:900;margin-bottom:1vh}
+.gside{display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow-y:auto;gap:1.5vh}
+#gBtns{display:none;flex-wrap:wrap;margin-top:2vh}
+#gBtns button{background:#1d2840;border:1px solid #3a4a6a;border-radius:12px;min-height:56px;padding:0 18px;margin:0 10px 10px 0;font-weight:700;font-size:clamp(15px,1.4vw,22px);cursor:pointer}
+#gBtns button:hover{background:var(--sel)}
+body.cur #gBtns{display:flex}
+body.cur #gBtns button{min-height:44px}
+#gMini{display:flex;gap:1.2vw;margin-top:2vh}
+#gMini button{width:clamp(64px,6vw,110px);height:clamp(64px,6vw,110px);border-radius:50%;background:#1d2840;border:2px solid #3a4a6a;font-size:clamp(28px,3vw,52px);line-height:1;cursor:pointer;padding:0}
+#gMini button:hover{background:var(--sel)}
+body.cur #gMini{margin-bottom:1vh}
+body.cur .ghelp{display:none}
+.chelp{display:none;color:var(--dim);font-size:clamp(13px,1.15vw,17px);line-height:1.8;margin-top:auto}
+body.cur .chelp{display:block}
+body.cur #guide{grid-template-columns:minmax(0,12vw) minmax(0,56vw) 1fr}
+body.cur #chList{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:1vw;align-content:start}
+body.cur .ch{font-size:clamp(14px,1.3vw,20px);padding:1vh .6vw}
+body.cur .ch:hover,body.cur .cat:hover{background:rgba(45,108,255,.55);color:#fff}
+@media(max-width:800px){#guide{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;overflow:auto}.cats{flex-direction:row;flex-wrap:wrap}.gside{display:none}}
+</style>
+<section id="guide" class="hide" aria-label="頻道表">
+  <div><h2>頻道表</h2><div class="cats" id="cats"></div></div>
+  <div class="chs"><h2 id="gCat">&nbsp;</h2><div id="chList"></div></div>
+  <div class="gside">
+    <div><div id="gClock"></div><div id="gDate" style="color:var(--dim)"></div>
+      <div id="gMini"><button data-g="back" title="倒退5分">⏪</button><button data-g="pause" title="暫停/播放">⏯</button><button data-g="fwd" title="快進5分">⏩</button></div>
+      <div id="gBtns"><button data-g="close">✕ 關閉頻道表</button><button data-g="prev">⏮ 上一集</button><button data-g="next">下一集 ⏭</button></div></div>
+    <div class="chelp">游標模式：點畫面右側＝下一台、左側＝上一台、中間＝頻道表</div>
+    <div class="ghelp"><div><kbd>▲▼</kbd>選台 <kbd>OK</kbd>收看 <kbd>▶</kbd>選集</div><div>完整說明：分類「設定」→ 操作說明</div>
+    </div>
+  </div>
+</section>
+
+<style>
+#setup{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(4,6,12,.97);overflow-y:auto;padding:4vh 4vw}
+#setup h2{margin:0 0 .4em;font-size:clamp(24px,2.6vw,36px)}
+#setup p{color:var(--dim);margin:.3em 0 1em;max-width:60em}
+.srow{display:grid;grid-template-columns:3.5em minmax(0,11em) minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.srow input{width:100%;background:#111827;border:1px solid #334;border-radius:8px;padding:8px 10px;font-size:16px}
+.btn{background:#1d2840;border:1px solid #3a4a6a;border-radius:10px;padding:10px 16px;cursor:pointer;min-height:44px}
+.btn:focus-visible,.srow input:focus-visible,.cat:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.pri{background:var(--sel);border-color:var(--sel)}
+.addbox{display:grid;grid-template-columns:5em minmax(0,10em) minmax(0,8em) minmax(0,1fr) auto;gap:10px;margin:1em 0 2em}
+.addbox input,.addbox select{background:#111827;border:1px solid #334;border-radius:8px;padding:8px 10px;font-size:16px}
+@media(max-width:800px){.srow,.addbox{grid-template-columns:1fr 1fr}}
+</style>
+<section id="setup" class="hide" aria-label="頻道設定">
+  <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+    <h2>頻道設定</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="sReset">全部恢復預設</button><button class="btn pri" id="sClose">完成</button></div>
+  </div>
+  <p>某一台訊號中斷，通常是電視台換了直播網址。在 YouTube 打開那一台目前的直播，複製網址貼進來再按「儲存」就好。也可以貼播放清單網址（含 list=），或頻道 ID（UC 開頭）。設定只存在這台裝置的瀏覽器裡。</p>
+  <h2 style="font-size:22px">新增頻道</h2>
+  <div class="addbox">
+    <input id="aNum" type="number" min="1" max="99" placeholder="台號">
+    <input id="aName" placeholder="台名">
+    <select id="aCat"></select>
+    <input id="aUrl" placeholder="YouTube 網址、播放清單網址或頻道 ID">
+    <button class="btn pri" id="aAdd">新增</button>
+  </div>
+  <div id="sList"></div>
+</section>
+
+<style>
+#ctrl{position:fixed;left:0;right:0;margin:auto;width:fit-content;bottom:11vh;z-index:35;display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+#ctrl button{background:#1d2840;border:0;border-radius:10px;min-width:64px;min-height:52px;padding:0 14px;font-weight:700;cursor:pointer}
+#start{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 40%,#16233d 0%,#05070c 70%);cursor:pointer}
+#start h1{font-size:clamp(40px,6vw,84px);font-weight:900;margin:0;line-height:1.05}
+#start p{color:var(--dim);font-size:clamp(16px,1.6vw,24px)}
+#start .go{display:inline-block;margin-top:3vh;background:var(--acc);color:#111;font-weight:900;font-size:clamp(20px,2.2vw,32px);padding:.5em 1.4em;border-radius:999px}
+</style>
+<div id="ctrl" class="hide">
+  <button data-a="up">▲ 上一台</button>
+  <button data-a="down">▼ 下一台</button>
+  <button data-a="prev" class="epc">⏮ 上一集</button>
+  <button data-a="next" class="epc">下一集 ⏭</button>
+  <button data-a="guide">頻道表</button>
+  <button data-a="back">⏪ 倒退5分</button>
+  <button data-a="pause">⏯ 暫停/播放</button>
+  <button data-a="fwd">快進5分 ⏩</button>
+  <button data-a="full">全螢幕</button>
+  <button data-a="setup">設定</button>
+</div>
+<div id="start" role="button" tabindex="0">
+  <div>
+    <h1>家用網頁電視</h1>
+    <p>新聞・氣象・卡通・動畫・綜藝・戲劇・電影，用遙控器轉台</p>
+    <div class="go">按 OK 開始收看</div>
+    <p style="font-size:15px;margin-top:4vh">▲▼ 換台　◀▶ 換集　OK 頻道表</p>
+  </div>
+</div>
+
+<script>
+{
+/* ===== 預設頻道表 =====
+   type: live = YouTube 直播（v = 影片 ID，ch = 頻道 ID 作為備援，會自動抓該頻道「目前的直播」）
+         list = 播放清單輪播（list = 播放清單 ID，UU 開頭是該頻道的全部上傳影片）
+         weather = 內建氣象台 */
+const CATS = ["新聞", "氣象", "卡通", "動畫", "綜藝", "戲劇", "電影"];
+const DEFAULTS = [
+  {n:1,  name:"公視新聞",        cat:"新聞", type:"live", v:"hg4nYb3jE9A", ch:"UCexpzYDEnfmAvPSfG4xbcjA"},
+  {n:2,  name:"華視新聞",        cat:"新聞", type:"live", v:"wM0g8EoUZ_E", ch:"UCDCJyLpbfgeVE9iZiEam-Kg"},
+  {n:4,  name:"中視新聞",        cat:"新聞", type:"live", v:"TCnaIE_SAtM"},
+  {n:5,  name:"民視新聞",        cat:"新聞", type:"live", v:"ylYJSBUgaMA", ch:"UC2VmWn8dAqkzlQqvy02E1PA"},
+  {n:6,  name:"三立新聞",        cat:"新聞", type:"live", v:"yeYC0mbSIOo"},
+  {n:7,  name:"中天新聞",        cat:"新聞", type:"live", v:"vr3XyVCR4T0"},
+  {n:8,  name:"TVBS 新聞",       cat:"新聞", type:"live", v:"m_dhMSvUCIc", note:"可能只限海外收看"},
+  {n:9,  name:"東森新聞",        cat:"新聞", type:"live", v:"V1p33hqPrUk", note:"可能只限海外收看"},
+  {n:10, name:"鏡新聞",          cat:"新聞", type:"live", v:"5n0y6b0Q25o", ch:"UC4LjkybVKXCDlneVXlKAbmw"},
+  {n:11, name:"寰宇新聞",        cat:"新聞", type:"live", v:"6IquAgfvYmc"},
+  {n:12, name:"寰宇新聞台灣台",  cat:"新聞", type:"live", v:"w87VGpgd90U"},
+  {n:13, name:"東森財經",        cat:"新聞", type:"live", v:"1I2iq41Akmo"},
+  {n:14, name:"三立財經",        cat:"新聞", type:"live", v:"pF507BLtbqU"},
+  {n:20, name:"氣象台",          cat:"氣象", type:"weather"},
+  {n:21, name:"華視防災氣象",    cat:"氣象", type:"live", v:"KMMHw8rllic"},
+  {n:30, name:"蠟筆小新",        cat:"卡通", type:"list", list:"PL12UaAf_xzfqMlS9TIr-OzhX6pkOyKGVm", sub:"木棉花 TV 版"},
+  {n:31, name:"豆豆先生",        cat:"卡通", type:"list", list:"UUkAGrHCLFmlK3H2kd6isipg", sub:"官方頻道"},
+  {n:32, name:"哆啦A夢 231～330", cat:"卡通", type:"list", list:"PLVPjn-EsjIWs", ep0:231, sub:"國語 TV 版"},
+  {n:33, name:"哆啦A夢 431～530", cat:"卡通", type:"list", list:"PLP1Efi9opMck", ep0:431, sub:"國語 TV 版"},
+  {n:34, name:"哆啦A夢 小單元",  cat:"卡通", type:"list", list:"PLDfDiflGwSuW7ypcRbXilVMcDNyONmkwQ"},
+  {n:35, name:"拉拉熊",          cat:"卡通", type:"list", list:"PLVX7FeuKaWWI"},
+  {n:36, name:"新我們這一家",    cat:"卡通", type:"list", list:"PLBe8dtHgjhh8"},
+  {n:37, name:"熊熊遇見你",      cat:"卡通", type:"list", list:"PLiz2R-QaHSOs-EmWNh_UCw3XEmcWZ4j-e"},
+  /* 動畫：ord = 依集數順序播放（第一次從第 1 集開始），之後接著上次進度 */
+  {n:60, name:"暗殺教室",        cat:"動畫", type:"list", ord:true, list:"PLX9pMf3VLkCo", sub:"S1–S2"},
+  {n:61, name:"魔導少年",        cat:"動畫", type:"list", ord:true, list:"PLDfDiflGwSuV5YgOxspHVEBo_YT_LF7jd"},
+  {n:62, name:"間諜家家酒",      cat:"動畫", type:"list", ord:true, list:"PLMVg6BTvAvhI", sub:"S1–S3・日語"},
+  {n:63, name:"咒術迴戰",        cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRQ8uw87T208L_9jvg3P_Eg", sub:"第一季"},
+  {n:64, name:"咒術迴戰 第二季", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQqIjL_YY5zjtxGZ2F9ouO-"},
+  {n:65, name:"鏈鋸人",          cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRhXcG16dq0stqG3-CCofvV"},
+  {n:66, name:"排球少年",        cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRHQtvBo5_38UBmtmvxHa9r", sub:"第一季"},
+  {n:67, name:"排球少年 第二季", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQA5nqP9XBgOLiXxZTQdVNu"},
+  {n:68, name:"我家有個魚干妹",  cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQc-YXAzeeqrwWJxte_DPMP", sub:"第一季"},
+  {n:69, name:"我家有個魚干妹R", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtQqnXCgKovYHFp9-0OCs0dU", sub:"第二季"},
+  {n:70, name:"搖滾樂是淑女的嗜好", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtRqcEYdLfMDF3OxDUXNTgl7"},
+  {n:71, name:"三年Z班銀八老師", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtSzgaF2Jk-5q7BKo0D6g_33", sub:"銀魂"},
+  {n:72, name:"家庭教師 REBORN！", cat:"動畫", type:"list", ord:true, list:"PLNF2o_P_ErS8", sub:"國語"},
+  {n:73, name:"Gachiakuta",      cat:"動畫", type:"list", ord:true, list:"PLG373n3W-VTI", sub:"Ani-One"},
+  {n:74, name:"比宇宙更遠的地方", cat:"動畫", type:"list", ord:true, list:"PLNJ7K2O2DmZo", sub:"Ani-One"},
+  {n:75, name:"擅長捉弄人的高木同學", cat:"動畫", type:"list", ord:true, list:"PLFoowl1JkGK8", sub:"Ani-One"},
+  {n:76, name:"能幹貓今天也憂鬱", cat:"動畫", type:"list", ord:true, list:"PLJzsJ21HBokc", sub:"Ani-One"},
+  {n:77, name:"不要欺負我，長瀞同學", cat:"動畫", type:"list", ord:true, list:"PLTAZ6b0BYVvE", sub:"Ani-One"},
+  {n:78, name:"為美好的世界獻上祝福！", cat:"動畫", type:"list", ord:true, list:"PLeKVITSmquyk", sub:"Ani-One"},
+  {n:79, name:"相反的你和我",    cat:"動畫", type:"list", ord:true, list:"PLQcZ8B7Mmr7g", sub:"Ani-One"},
+  {n:80, name:"我推的孩子",      cat:"動畫", type:"list", ord:true, list:"PLafDfoABM-YI", sub:"Ani-One"},
+  {n:81, name:"我想成為影之強者！", cat:"動畫", type:"list", ord:true, list:"PLANm7xa6NSPA", sub:"Ani-One"},
+  {n:82, name:"搖曳露營",        cat:"動畫", type:"list", ord:true, list:"PLK-KJmQNcSao", sub:"Ani-One"},
+  {n:83, name:"我內心的糟糕念頭", cat:"動畫", type:"list", ord:true, list:"PLSRblr7wO0OU", sub:"Ani-One"},
+  {n:84, name:"偽戀",            cat:"動畫", type:"list", ord:true, list:"PLI7PPkKpKFdE", sub:"Ani-One"},
+  {n:85, name:"BLEACH 死神",     cat:"動畫", type:"list", ord:true, list:"PLTlV84xZt4mI", sub:"Ani-One"},
+  {n:86, name:"路人超能100",     cat:"動畫", type:"list", ord:true, list:"PLNJvc27EkJuc", sub:"S1–S3"},
+  {n:87, name:"獵人 HUNTER×HUNTER", cat:"動畫", type:"list", ord:true, list:"PL12UaAf_xzfpKcfwYnYgUHeofmq2jRvv8"},
+  {n:88, name:"工作細胞",        cat:"動畫", type:"list", ord:true, list:"PL12UaAf_xzfpFCbZNecV9mBtcXeeCGR8W"},
+  {n:100, name:"關於我轉生變成史萊姆這檔事", cat:"動畫", type:"list", ord:true, list:"PLT80W9u3t3Wc", sub:"S1–S2"},
+  {n:101, name:"擅長捉弄人的高木同學 第三季", cat:"動畫", type:"list", ord:true, list:"PL12UaAf_xzfoy0YU-yiND4M-7Mf1-AgW6", sub:"S3"},
+  {n:102, name:"葬送的芙莉蓮", cat:"動畫", type:"list", ord:true, list:"PLBfXfKRiIs1A", sub:"S1–S2"},
+  {n:103, name:"進擊的巨人", cat:"動畫", type:"list", ord:true, list:"PLFlphUH5ofro", sub:"S1–S5"},
+  {n:104, name:"無職轉生", cat:"動畫", type:"list", ord:true, list:"PLRkSE0VkA2yY", sub:"S1–S3"},
+  {n:105, name:"Re:從零開始的異世界生活", cat:"動畫", type:"list", ord:true, list:"PLS7ZX4b_NaQo", sub:"S1–S4"},
+  {n:106, name:"科學超電磁砲", cat:"動畫", type:"list", ord:true, list:"PLPxqaqPoolfQ", sub:"S1–S2"},
+  {n:107, name:"帶著智慧型手機闖蕩異世界", cat:"動畫", type:"list", ord:true, list:"PLYfylnSCBqz4"},
+  {n:108, name:"FX戰士久留美", cat:"動畫", type:"list", ord:true, list:"PLcsS6p8iu5r4"},
+  {n:109, name:"為美好的世界獻上爆焰！", cat:"動畫", type:"list", ord:true, list:"PLC18xlbCdwtSU3vRZzLcnwWb1MhsPFPSh"},
+  {n:110, name:"盜墓王", cat:"動畫", type:"list", ord:true, list:"PLUJFQAoO5V4k"},
+  {n:111, name:"香格里拉・開拓異境", cat:"動畫", type:"list", ord:true, list:"PLPoYhfUCZwjM", sub:"S1–S2"},
+  {n:112, name:"JoJo的奇幻冒險", cat:"動畫", type:"list", ord:true, list:"PLQFHWWAdQTe4", sub:"S1–S4"},
+  {n:113, name:"膽大黨", cat:"動畫", type:"list", ord:true, list:"PLZjJCG7r29gg"},
+  /* 電影 */
+  {n:90, name:"蠟筆小新電影院",  cat:"電影", type:"list", list:"PLDfDiflGwSuVs0hRi_ireCbxNtEYDPDVx", sub:"劇場版隨機播"},
+  {n:91, name:"我們這一家電影版", cat:"電影", type:"list", list:"PLDfDiflGwSuWikD-8PbvX22Vu04G0DY3b"},
+  {n:92, name:"劇場版 擅長捉弄人的高木同學", cat:"電影", type:"list", ord:true, vid:"rgeoebNJksk"},
+  {n:93, name:"暗殺教室 劇場版", cat:"電影", type:"list", ord:true, vid:"ht0pg7-rijE", sub:"365日倒數計時"},
+  {n:94, name:"劇場版 間諜家家酒", cat:"電影", type:"list", ord:true, vid:"O6Vn5ZWf_Rg", sub:"CODE:White"},
+  {n:40, name:"東森綜合2台",     cat:"綜藝", type:"live", v:"cimbpAZUjzw"},
+  {n:41, name:"天才衝衝衝",      cat:"綜藝", type:"live", v:"0ePhPlTJbGo", sub:"華視綜藝"},
+  {n:42, name:"綜藝一級棒",      cat:"綜藝", type:"live", v:"9gx5EIyHmsw"},
+  {n:43, name:"豬哥會社",        cat:"綜藝", type:"live", v:"v8MUGB4vst8"},
+  {n:44, name:"萬秀豬王",        cat:"綜藝", type:"live", v:"ADDSmXoPDY8", sub:"中視經典綜藝"},
+  {n:45, name:"57怪奇物語",      cat:"綜藝", type:"live", v:"5sFglcMEm7I"},
+  {n:46, name:"綜藝大集合",      cat:"綜藝", type:"live", v:"xQwzLc7hWOI", ch:"UCU7fH2nrs8HNAfWBp9iQASA", sub:"民視綜藝 24H"},
+  {n:47, name:"綜藝玩很大",      cat:"綜藝", type:"live", ch:"UCQU5uVTG8h9LToACKrm1LMA", sub:"24 小時直播"},
+  {n:48, name:"飢餓遊戲",        cat:"綜藝", type:"live", v:"HOlP1Vff4Gg", ch:"UCriy3vlLtiBov3nLdPLadUg", sub:"中視 24 小時直播"},
+  {n:50, name:"包青天",          cat:"戲劇", type:"live", v:"o8zhfqIIpj4", sub:"華視戲劇"},
+  {n:51, name:"新兵日記",        cat:"戲劇", type:"live", v:"65bIk97v35Q", sub:"民視戲劇館"},
+  {n:52, name:"台灣奇案",        cat:"戲劇", type:"live", v:"NyrdWXddfR4", sub:"民視戲劇館"},
+  {n:53, name:"三生三世十里桃花", cat:"戲劇", type:"live", v:"qZ1sr-gvc54", sub:"中視經典戲劇"},
+  {n:54, name:"楊麗花歌仔戲",    cat:"戲劇", type:"live", v:"HEYnMz9zGhY", sub:"台視台語台"}
+];
+
+const CITIES = [
+  ["臺北市",25.0375,121.5637],["新北市",25.0120,121.4657],["基隆市",25.1283,121.7419],["桃園市",24.9936,121.3010],
+  ["新竹市",24.8039,120.9647],["新竹縣",24.8387,121.0177],["苗栗縣",24.5602,120.8214],["臺中市",24.1477,120.6736],
+  ["彰化縣",24.0518,120.5161],["南投縣",23.9609,120.9719],["雲林縣",23.7092,120.4313],["嘉義市",23.4801,120.4491],
+  ["嘉義縣",23.4518,120.2555],["臺南市",22.9999,120.2270],["高雄市",22.6273,120.3014],["屏東縣",22.6690,120.4862],
+  ["宜蘭縣",24.7021,121.7378],["花蓮縣",23.9872,121.6015],["臺東縣",22.7583,121.1444],["澎湖縣",23.5711,119.5793],
+  ["金門縣",24.4493,118.3767],["連江縣",26.1602,119.9517]
+];
+
+/* ===== 儲存 ===== */
+const KEY = "webtv1";
+let S = {};
+try { S = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { S = {}; }
+S.edits = S.edits || {}; S.added = S.added || []; S.hidden = S.hidden || []; S.prog = S.prog || {};
+S.vol = 100; /* 音量交給遙控器的音量鍵 */
+if (typeof S.city !== "number") S.city = 0;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+delete S.compat;
+/* 修正舊版換台錯亂時記錯的集數：清掉一次 */
+if (S.pv !== 2) { S.prog = {}; S.pv = 2; save(); }
+
+let CH = [];
+function buildChannels() {
+  const map = new Map();
+  for (const d of DEFAULTS) map.set(d.n, Object.assign({}, d, S.edits[d.n] || {}));
+  for (const a of S.added) map.set(a.n, Object.assign({}, a));
+  CH = [...map.values()].filter(c => !S.hidden.includes(c.n)).sort((a, b) => a.n - b.n);
+}
+buildChannels();
+
+/* ===== 小工具 ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+function clockText() { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function dateText() { const d = new Date(); return (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 星期" + "日一二三四五六"[d.getDay()]; }
+let toastT;
+function toast(msg, ms) { const t = $("toast"); t.textContent = msg; t.classList.remove("hide"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hide"), ms || 3500); }
+
+/* 解析使用者貼上的網址 */
+function parseInput(s) {
+  s = (s || "").trim(); if (!s) return null;
+  let m;
+  if ((m = s.match(/[?&]list=([\w-]+)/))) return {type:"list", list:m[1]};
+  if ((m = s.match(/(?:v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/))) return {type:"live", v:m[1]};
+  if ((m = s.match(/(UC[\w-]{22})/))) return {type:"live", ch:m[1]};
+  if ((m = s.match(/^((?:PL|UU|OL|FL|RD)[\w-]{10,})$/))) return {type:"list", list:m[1]};
+  if (/^[\w-]{11}$/.test(s)) return {type:"live", v:s};
+  return null;
+}
+
+/* ===== YouTube 播放器 ===== */
+let ytReady = false, player = null, cur = null, curIdx = 0, attempt = 0, muted = false, autoMuted = false, autoChecked = false, started = false, playWatch;
+window.onYouTubeIframeAPIReady = () => { ytReady = true; if (started && cur) tune(curIdx, true); };
+(function loadApi() { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
+
+function embedUrl(c, mode) {
+  const p = new URLSearchParams({autoplay:(ctx && ctx.c === c && ctx.randomStart) ? "0" : "1", controls:"0", disablekb:"1", rel:"0", playsinline:"1", iv_load_policy:"3", cc_load_policy:"0", fs:"0", enablejsapi:"1", origin:location.origin});
+  if (c.type === "list") {
+    const list = c._list || c.vid || c.list;
+    const pr = S.prog[c.n];
+    if (c.vid) {   /* 單一影片（電影）：當成只有一集的清單，進度條、記住看到哪都照常 */
+      p.set("playlist", c.vid);
+      if (pr && pr.list === list) p.set("start", String(Math.max(0, Math.floor(pr.t || 0) - 3)));
+      return "https://www.youtube.com/embed/" + encodeURIComponent(c.vid) + "?" + p;
+    }
+    p.set("list", list); p.set("listType", "playlist");
+    if (pr && pr.list === list) { p.set("index", String(pr.i || 0)); p.set("start", String(Math.max(0, Math.floor(pr.t || 0) - 3))); }
+    return "https://www.youtube.com/embed/videoseries?" + p;
+  }
+  if (mode === "ch" || !c.v) return "https://www.youtube.com/embed/live_stream?channel=" + encodeURIComponent(c.ch) + "&" + p;
+  return "https://www.youtube.com/embed/" + encodeURIComponent(c.v) + "?" + p;
+}
+
+let ctx = null, playerReady = false, lastN = null, loadT;
+function saveProgress() {
+  const c = ctx && ctx.c;
+  if (!player || !playerReady || !c || !ctx.armed || c.type !== "list" || typeof player.getPlaylistIndex !== "function") return;
+  try {
+    const i = player.getPlaylistIndex(), t = player.getCurrentTime();
+    if (i >= 0) { S.prog[c.n] = {list:c._list || c.list, i, t}; save(); }
+  } catch (e) {}
+}
+
+function clearStage() {
+  clearTimeout(playWatch);
+  if (player && player.destroy) { try { player.destroy(); } catch (e) {} }
+  player = null; playerReady = false; $("stage").innerHTML = "";
+}
+
+function showNoise(title, msg) { $("noiseT").textContent = title; $("noiseP").innerHTML = msg; $("noise").classList.remove("hide"); }
+function hideNoise() { $("noise").classList.add("hide"); }
+
+/* 只建一個播放器，換台時直接換影片，比每次重建快很多 */
+function load(c, mode) {
+  saveProgress();
+  if (ctx && ctx.c && ctx.c.n !== c.n) lastN = ctx.c.n;
+  clearTimeout(playWatch); hideNoise();
+  if (c.type === "weather") {
+    if (player && playerReady) { try { player.stopVideo(); } catch (e) {} }
+    $("stage").classList.add("hide"); $("weather").classList.remove("hide");
+    ctx = {c, mode}; loadWeather(); return;
+  }
+  $("weather").classList.add("hide"); $("stage").classList.remove("hide");
+  const pr = S.prog[c.n];
+  if (c.type === "list") {
+    if (mode === "alt" && c.alt) c._list = c.alt;
+    else if (c.lists && c.lists.length) c._list = (pr && c.lists.includes(pr.list)) ? pr.list : c.lists[Math.floor(Math.random() * c.lists.length)];
+    else c._list = c.vid || c.list;
+  }
+  const resume = c.type === "list" && pr && pr.list === c._list;
+  if (ctx && ctx.armT) clearTimeout(ctx.armT);
+  ctx = {c, mode, randomStart: c.type === "list" && !c.ord && !resume && !skipRandomOnce, fixed:false, armed:false};
+  skipRandomOnce = false;
+  /* 只有直播台沿用同一個播放器（換台快）；輪播台一律重建播放器，保證不會殘留上一台的清單 */
+  if (player && playerReady && mode !== "ch" && c.type === "live" && c.v) {
+    try {
+      player.loadVideoById(c.v);
+      player.setVolume(S.vol); if (muted) player.mute(); else player.unMute();
+      ctx.armT = setTimeout(() => { if (ctx) ctx.armed = true; }, 6000);
+      return;
+    } catch (e) {}
+  }
+  clearStage();
+  ctx.armed = true; /* 全新的播放器不會有上一台殘留的事件 */
+  const f = document.createElement("iframe");
+  f.id = "yt"; f.allow = "autoplay; encrypted-media; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin";
+  f.src = embedUrl(c, mode);
+  $("stage").appendChild(f);
+  if (!ytReady || !window.YT || !YT.Player) return;
+  player = new YT.Player(f, {events:{
+    onReady: e => {
+      playerReady = true;
+      try { e.target.setVolume(S.vol); if (muted) e.target.mute(); else e.target.unMute(); } catch (x) {}
+      if (ctx && ctx.randomStart) startRandom(e.target, ctx); else { try { e.target.playVideo(); } catch (x) {} }
+      if (!autoChecked) playWatch = setTimeout(checkPlaying, 4500);
+    },
+    onStateChange: onState,
+    onError: e => { if (ctx && ctx.c && ctx.c.type !== "weather") onPlayError(ctx.c, ctx.mode, e.data); }
+  }});
+}
+
+function onState(e) {
+  const c = ctx && ctx.c; if (!c) return;
+  /* 換台後，播放器開始載入新內容（未開始/緩衝/已排入）之前收到的事件都是上一台的，忽略 */
+  if (!ctx.armed) {
+    if (e.data === -1 || e.data === 3 || e.data === 5) { ctx.armed = true; if (ctx.armT) clearTimeout(ctx.armT); }
+    return;
+  }
+  if (e.data === 1 || e.data === 3) hideNoise();
+  if (e.data === 1) { ctx.skips = 0; pbarPlaying(); }
+  /* 動畫多半已內嵌字幕：輪播台每集開始播放時關掉 YouTube 的 CC 字幕，避免兩層字幕重疊 */
+  if (e.data === 1 && ctx && ctx.c && ctx.c.type === "list") hideCC(e.target);
+  if (c.type === "list" && e.data === 1) {
+    try { e.target.setLoop(true); } catch (x) {}
+    if (!ctx.fixed) { ctx.fixed = true; try { e.target.setShuffle(false); } catch (x) {} }
+    setTimeout(() => updateBannerInfo(), 800);
+  }
+  if (c.type === "list" && e.data === 0) saveProgress();
+}
+
+/* 只在開機第一次檢查：瀏覽器擋下有聲自動播放時，先靜音播放，按任意鍵或點一下就恢復聲音 */
+/* 隨機開播：播放器先不播，等拿到清單長度後直接從隨機那一集開始（不會先閃過第一集） */
+let skipRandomOnce = false;
+function startRandom(pl, my) {
+  const t0 = Date.now();
+  const iv = setInterval(() => {
+    if (ctx !== my) { clearInterval(iv); return; }
+    let list = null; try { list = pl.getPlaylist(); } catch (e) {}
+    if (list && list.length) {
+      clearInterval(iv); my.randomStart = false;
+      try { pl.playVideoAt(Math.floor(Math.random() * list.length)); } catch (e) {}
+    } else if (Date.now() - t0 > 6000) {
+      clearInterval(iv); my.randomStart = false; try { pl.playVideo(); } catch (e) {}
+    }
+  }, 200);
+}
+function checkPlaying() {
+  autoChecked = true;
+  if (!player || !player.getPlayerState) return;
+  const st = player.getPlayerState();
+  if (st !== 1 && st !== 3 && st !== 2) {
+    try { player.mute(); player.playVideo(); muted = true; autoMuted = true; toast("瀏覽器先以靜音播放，按任意鍵開啟聲音", 6000); } catch (e) {}
+  }
+}
+function clearAutoMute() {
+  if (!autoMuted) return;
+  autoMuted = false; muted = false;
+  if (player) { try { player.unMute(); player.setVolume(S.vol || 50); } catch (e) {} }
+}
+document.addEventListener("pointerdown", clearAutoMute, true);
+
+function onPlayError(c, mode, code) {
+  /* 輪播台：清單裡有被刪除或不公開的集數時，自動跳下一集；連續 8 集都失敗才算訊號中斷 */
+  if (c.type === "list" && ctx && ctx.c === c && player && (ctx.skips || 0) < 8) {
+    ctx.skips = (ctx.skips || 0) + 1;
+    toast("這一集無法播放，自動跳到下一集", 2500);
+    try { if (ctx.randomStart) { ctx.randomStart = false; } player.nextVideo(); player.playVideo(); } catch (e) {}
+    return;
+  }
+  if (c.type === "live" && mode !== "ch" && c.ch) { toast("直播網址可能已更換，改抓頻道目前的直播…"); load(c, "ch"); return; }
+  if (c.type === "list" && mode !== "alt" && c.alt) { load(c, "alt"); return; }
+  const why = (code === 101 || code === 150) ? "這個頻道不允許在其他網頁播放，或只限部分地區收看。"
+            : (code === 100) ? "這段直播已結束或被移除（電視台可能換了新的直播網址）。"
+            : (code === 153) ? "播放器沒拿到網頁來源資訊，請確認是用 https 網址開啟這個頁面，而不是直接開檔案。"
+            : "目前無法播放（錯誤代碼 " + code + "）。";
+  const yt = (c.v || c.vid) ? "https://www.youtube.com/watch?v=" + (c.v || c.vid) : c.list ? "https://www.youtube.com/playlist?list=" + c.list : "https://www.youtube.com/channel/" + c.ch;
+  showNoise(c.n + "  " + c.name + "　訊號中斷", esc(why) + "<br>可以在「設定」貼上新的直播網址，或按 ▲▼ 換到別台。<br><a href='" + esc(yt) + "' target='_blank' rel='noopener'>在 YouTube 開啟這一台</a>");
+}
+
+/* ===== 轉台 ===== */
+function tune(i, force, delay) {
+  if (!CH.length) return;
+  i = (i + CH.length) % CH.length;
+  if (!force && cur && CH[i].n === cur.n && !delay) { showBanner(); return; }
+  curIdx = i; cur = CH[i]; attempt = 0;
+  S.last = cur.n; save();
+  clearTimeout(loadT);
+  const target = cur;
+  if (delay) loadT = setTimeout(() => { if (!ctx || ctx.c !== target) load(target); }, delay);
+  else load(cur);
+  showBanner();
+  if (!guideOpen()) pbarAfterTune(); else pbarUpdate();
+}
+function tuneNum(n) { const i = CH.findIndex(c => c.n === n); if (i >= 0) tune(i); else toast("沒有第 " + n + " 台"); }
+
+/* ===== 資訊條 ===== */
+let bannerT;
+function showBanner() {
+  if (!cur) return;
+  $("bNum").textContent = cur.n;
+  $("bName").textContent = cur.name;
+  updateBannerInfo();
+  $("bClock").innerHTML = esc(clockText()) + "<small>" + esc(dateText()) + "</small>";
+  $("banner").classList.remove("off");
+  clearTimeout(bannerT); bannerT = setTimeout(() => $("banner").classList.add("off"), 4500);
+}
+function updateBannerInfo() {
+  if (!cur) return;
+  const tag = cur.type === "live" ? "<span class='tag live'>直播</span>" : cur.type === "list" ? "<span class='tag list'>輪播</span>" : "<span class='tag wx'>氣象</span>";
+  let info = cur.cat + (cur.sub ? "・" + cur.sub : "") + (cur.note ? "・" + cur.note : "");
+  if (cur.type === "list" && player && player.getVideoData) { try { const t = player.getVideoData().title; if (t) info = t; } catch (e) {} }
+  if (cur.type === "weather") info = CITIES[S.city][0] + "・◀ ▶ 換縣市";
+  if (cur.type === "list") info += "・◀ ▶ 換集";
+  $("bInfo").innerHTML = tag + esc(info);
+}
+setInterval(() => { if (!$("banner").classList.contains("off")) $("bClock").innerHTML = esc(clockText()) + "<small>" + esc(dateText()) + "</small>"; }, 15000);
+
+/* ===== 音量 ===== */
+let volT;
+function setVol(d) {
+  S.vol = Math.max(0, Math.min(100, S.vol + d)); save();
+  muted = S.vol === 0 ? true : false;
+  if (player && player.setVolume) { try { player.setVolume(S.vol); muted ? player.mute() : player.unMute(); } catch (e) {} }
+  $("volT").textContent = S.vol === 0 ? "靜音" : "音量 " + S.vol;
+  $("volB").style.width = S.vol + "%";
+  $("vol").classList.remove("hide"); clearTimeout(volT); volT = setTimeout(() => $("vol").classList.add("hide"), 1800);
+}
+/* 暫停／播放、快進倒退（只給滑鼠點，不綁遙控器按鍵） */
+function hideCC(pl) {
+  const off = () => { try { pl.unloadModule("captions"); } catch (e) {} try { pl.unloadModule("cc"); } catch (e) {} };
+  off(); setTimeout(off, 1500);   // 有些影片字幕模組稍晚才載入，再關一次
+}
+/* ===== 進度條 ===== */
+let pbarT, pbarLoop, pbarWaitPlay = false;
+function fmtT(t) { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), ss = String(t % 60).padStart(2, "0"); return h ? h + ":" + String(m).padStart(2, "0") + ":" + ss : m + ":" + ss; }
+function guideOpen() { return !$("guide").classList.contains("hide"); }
+function pbarUpdate() {
+  const b = $("pbar"); if (!cur) return;
+  b.classList.toggle("live", cur.type === "live");
+  b.classList.toggle("notrack", cur.type === "weather");
+  $("pCh").textContent = cur.n + " " + cur.name;
+  let ep = "", title = "", time = "", pct = 0;
+  if (cur.type === "weather") { title = CITIES[S.city][0] + " 天氣"; }
+  else {
+    const ok = player && playerReady && ctx && ctx.c === cur && ctx.armed;
+    if (!ok) title = "載入中…";
+    else {
+      try { const d = player.getVideoData(); title = (d && d.title) || ""; } catch (e) {}
+      if (cur.type === "live") time = "● 直播中";
+      else {
+        try { const i = player.getPlaylistIndex(); if (i >= 0) ep = "第 " + ((cur.ep0 || 1) + i) + " 集"; } catch (e) {}
+        try { const t = player.getCurrentTime(), d = player.getDuration(); if (d > 0) { pct = Math.min(100, t / d * 100); time = fmtT(t) + " / " + fmtT(d); } } catch (e) {}
+      }
+    }
+  }
+  $("pEp").textContent = ep; $("pTitle").textContent = title; $("pTime").textContent = time;
+  $("pFill").style.width = pct + "%";
+}
+function pbarOn() {
+  clearTimeout(pbarT); pbarUpdate(); $("pbar").classList.remove("off");
+  clearInterval(pbarLoop); pbarLoop = setInterval(pbarUpdate, 500);
+}
+function pbarOff() { if (guideOpen()) return; $("pbar").classList.add("off"); clearInterval(pbarLoop); }
+function pbarFlash(ms) { pbarOn(); if (!guideOpen()) pbarT = setTimeout(pbarOff, ms); }
+/* 轉台後：等節目真的開始播，再顯示 2 秒（最多等 10 秒） */
+function pbarAfterTune() { pbarOn(); pbarWaitPlay = true; clearTimeout(pbarT); pbarT = setTimeout(() => { pbarWaitPlay = false; pbarOff(); }, 10000); }
+function pbarPlaying() { if (!pbarWaitPlay) return; pbarWaitPlay = false; clearTimeout(pbarT); if (!guideOpen()) pbarT = setTimeout(pbarOff, 2000); }
+function togglePause() {
+  if (!player || !player.getPlayerState) return;
+  try {
+    if (player.getPlayerState() === 1) { player.pauseVideo(); toast("⏸ 已暫停", 1500); }
+    else { player.playVideo(); toast("▶ 繼續播放", 1500); }
+  } catch (e) {}
+}
+function seekBy(sec) {
+  if (!player || !player.getCurrentTime) return;
+  try {
+    const d = player.getDuration ? player.getDuration() : 0;
+    let t = player.getCurrentTime() + sec;
+    if (t < 0) t = 0;
+    if (d > 0 && t > d - 3) t = d - 3;
+    player.seekTo(t, true);
+    const m = Math.floor(t / 60), ss = String(Math.floor(t % 60)).padStart(2, "0");
+    toast((sec > 0 ? "⏩ 快進 5 分鐘" : "⏪ 倒退 5 分鐘") + "（" + m + ":" + ss + "）", 1800);
+  } catch (e) {}
+}
+function toggleMute() {
+  autoMuted = false; muted = !muted;
+  if (player) { try { muted ? player.mute() : (player.unMute(), player.setVolume(S.vol || 50)); } catch (e) {} }
+  toast(muted ? "靜音" : "聲音開啟", 1500);
+}
+
+/* ===== 輪播台換集 ===== */
+function epStep(d) {
+  if (!cur || cur.type !== "list" || !player) { toast("這一台不是輪播台，不能換集", 2000); return; }
+  try { d > 0 ? player.nextVideo() : player.previousVideo(); toast(d > 0 ? "下一集" : "上一集", 1500); pbarAfterTune(); setTimeout(() => { saveProgress(); showBanner(); }, 1500); } catch (e) {}
+}
+
+/* ===== 數字選台 ===== */
+let numBuf = "", numT;
+function digit(d) {
+  numBuf = (numBuf + d).slice(-2);
+  $("numIn").textContent = numBuf; $("numIn").classList.remove("hide");
+  clearTimeout(numT);
+  const go = () => { const n = parseInt(numBuf, 10); numBuf = ""; $("numIn").classList.add("hide"); if (n) tuneNum(n); };
+  numT = setTimeout(go, numBuf.length >= 2 ? 300 : 1500);
+}
+
+/* ===== 頻道表 ===== */
+let gCat = 0, gSel = 0, gFocus = "list", epFor = null, epSel = 0, epWait = 0;
+const EPCOLS = 10;
+function catsWithChannels() { return CATS.filter(k => CH.some(c => c.cat === k)).concat(["設定"]); }
+function catList() { const cs = catsWithChannels(); return CH.filter(c => c.cat === cs[gCat]); }
+function openGuide() {
+  const cs = catsWithChannels();
+  gCat = Math.max(0, cs.indexOf(cur ? cur.cat : cs[0]));
+  gSel = Math.max(0, catList().findIndex(c => cur && c.n === cur.n));
+  gFocus = "list"; epFor = null;
+  $("guide").classList.remove("hide"); $("banner").classList.add("off"); guideIdle(); pbarOn();
+  renderGuide();
+}
+let helpOpen = false;
+/* 登入 YouTube：在同一個視窗打開 YouTube 行動版，讓登入資訊存在這個網頁 App 自己的空間 */
+function ytLogin() { saveProgress && saveProgress(); location.href = "https://m.youtube.com/"; }
+const HELP_HTML = "<div class='helpbox'>"
+ + "<h3>看電視時</h3><div><kbd>▲</kbd><kbd>▼</kbd>換台　<kbd>OK</kbd>打開頻道表</div><div><kbd>◀</kbd><kbd>▶</kbd>輪播台換上一集／下一集・氣象台換縣市</div><div>也可以直接按數字鍵選台</div>"
+ + "<h3>頻道表</h3><div><kbd>▲</kbd><kbd>▼</kbd>選台　<kbd>OK</kbd>收看（在正在收看的台按 OK＝關閉頻道表）</div><div><kbd>◀</kbd>回到分類欄，再用 <kbd>▲▼</kbd> 換分類</div><div><kbd>▶</kbd>輪播台打開選集，選集裡 <kbd>▲▼</kbd> 一次跳 10 集</div><div>右上角 ⏪ ⏯ ⏩：倒退 5 分／暫停播放／快進 5 分（用滑鼠點）</div><div>最下面的進度條：目前集數、節目名稱與播放進度，直播台是整條紅色</div><div>20 秒沒操作，頻道表會自動關閉</div>"
+ + "<h3>滑鼠（游標）模式</h3><div>點畫面右側＝下一台，左側＝上一台，中間＝打開頻道表</div><div>游標停在右側或左側連按 OK，可以一直轉台</div>"
+ + "</div>";
+function closeGuide() { const was = !$("guide").classList.contains("hide"); $("guide").classList.add("hide"); epFor = null; clearInterval(epWait); helpOpen = false; if (was) pbarFlash(2000); }
+function tagHtml(c) { return c.type === "live" ? "<span class='tag live'>直播</span>" : c.type === "list" ? "<span class='tag list'>輪播</span>" : "<span class='tag wx'>氣象</span>"; }
+function renderGuide() {
+  const cs = catsWithChannels();
+  $("cats").innerHTML = cs.map((k, i) => "<div class='cat" + (i === gCat ? " on" : "") + (i === gCat && gFocus === "cat" ? " focus" : "") + "' data-i='" + i + "'>" + esc(k) + "</div>").join("");
+  $("gClock").textContent = clockText(); $("gDate").textContent = dateText();
+  $("chList").classList.toggle("epmode", gFocus === "ep");
+  if (gFocus === "ep" && epFor) { renderEp(); return; }
+  $("gCat").textContent = cs[gCat] || "";
+  if (cs[gCat] === "設定") {
+    const f = i => (gFocus === "list" && gSel === i ? " focus" : "");
+    $("chList").innerHTML = "<div class='ch" + f(0) + "' data-setup='1'><span class='n'>⚙</span><span class='t'>開啟頻道設定<small>新增頻道・更新網址</small></span><span></span></div>"
+      + "<div class='ch" + f(1) + "' data-ytlogin='1'><span class='n'>▶</span><span class='t'>登入 YouTube<small>整個視窗換成 YouTube，登入後從螢幕左邊緣往右滑回來</small></span><span></span></div>"
+      + "<div class='ch" + f(2) + "' data-help='1'><span class='n'>？</span><span class='t'>操作說明<small>" + (helpOpen ? "再按一次收起" : "按 OK 顯示完整說明") + "</small></span><span></span></div>"
+      + (helpOpen ? HELP_HTML : "");
+    return;
+  }
+  $("chList").innerHTML = catList().map((c, i) => "<div class='ch" + (i === gSel && gFocus === "list" ? " focus" : "") + (cur && c.n === cur.n ? " now" : "") + "' data-n='" + c.n + "'><span class='n'>" + c.n + "</span><span class='t'>" + esc(c.name) + (c.sub ? "<small>" + esc(c.sub) + "</small>" : "") + "</span><span class='tg'>" + (c.type === "list" && !c.vid ? "<span class='epb' data-ep='" + c.n + "'>選集 ▶</span>" : "") + tagHtml(c) + "</span></div>").join("");
+  const el = $("chList").querySelector(".focus"); if (el) el.scrollIntoView({block:"nearest"});
+}
+/* ===== 選集 ===== */
+function epCount() { try { const pl = player && player.getPlaylist && player.getPlaylist(); return pl ? pl.length : 0; } catch (e) { return 0; } }
+function epReady(c) { return ctx && ctx.c && ctx.c.n === c.n && ctx.armed && player && playerReady && epCount() > 0; }
+function openEp(c) {
+  epFor = c; gFocus = "ep"; epSel = 0; clearInterval(epWait);
+  if (!(cur && cur.n === c.n)) { skipRandomOnce = true; tuneNum(c.n); }
+  if (epReady(c)) { try { epSel = Math.max(0, player.getPlaylistIndex()); } catch (e) {} renderGuide(); return; }
+  renderGuide();
+  const t0 = Date.now();
+  epWait = setInterval(() => {
+    if (epFor !== c) { clearInterval(epWait); return; }
+    if (epReady(c)) { clearInterval(epWait); try { epSel = Math.max(0, player.getPlaylistIndex()); } catch (e) {} renderGuide(); }
+    else if (Date.now() - t0 > 15000) { clearInterval(epWait); $("chList").innerHTML = "<div class='eplo'>讀不到集數，請按 ◀ 回到頻道列表再試一次</div>"; }
+  }, 400);
+}
+function renderEp() {
+  const c = epFor, n = epReady(c) ? epCount() : 0;
+  $("gCat").textContent = c.name + "・選集";
+  if (!n) { $("chList").innerHTML = "<div class='eplo'>載入集數中…</div>"; return; }
+  let curI = -1; try { curI = player.getPlaylistIndex(); } catch (e) {}
+  const base = c.ep0 || 1;
+  let h = "<div class='epg'>";
+  for (let i = 0; i < n; i++) h += "<div class='ep" + (i === epSel ? " focus" : "") + (i === curI ? " now" : "") + "' data-i='" + i + "'>" + (base + i) + "</div>";
+  $("chList").innerHTML = h + "</div><div class='ephint'>共 " + n + " 集・OK 播放・在最左邊按 ◀ 回到頻道列表" + (n >= 200 ? "・清單太長時只讀得到前 200 集" : "") + "</div>";
+  const el = $("chList").querySelector(".ep.focus"); if (el) el.scrollIntoView({block:"nearest"});
+}
+function playEp(i) {
+  try { player.playVideoAt(i); } catch (e) {}
+  closeGuide(); goFS(); pbarAfterTune();
+  setTimeout(() => { saveProgress(); showBanner(); }, 2500);
+}
+function guideKey(k) {
+  const cs = catsWithChannels(), list = catList();
+  if (gFocus === "ep") {
+    const n = epCount();
+    if (k === "left") { if (epSel % EPCOLS === 0) { gFocus = "list"; epFor = null; clearInterval(epWait); } else epSel--; }
+    else if (k === "right") epSel = Math.min(Math.max(0, n - 1), epSel + 1);
+    else if (k === "up") epSel = Math.max(0, epSel - EPCOLS);
+    else if (k === "down") epSel = Math.min(Math.max(0, n - 1), epSel + EPCOLS);
+    else if (k === "ok") { if (n) { playEp(epSel); return; } }
+    else if (k === "back") { gFocus = "list"; epFor = null; clearInterval(epWait); }
+    renderGuide(); return;
+  }
+  if (gFocus === "cat") {
+    if (k === "up") { gCat = (gCat - 1 + cs.length) % cs.length; gSel = 0; }
+    else if (k === "down") { gCat = (gCat + 1) % cs.length; gSel = 0; }
+    else if (k === "right" || k === "ok") gFocus = "list";
+    else if (k === "back") { closeGuide(); return; }
+    renderGuide(); return;
+  }
+  if (cs[gCat] === "設定") {
+    if (k === "up") gSel = Math.max(0, gSel - 1);
+    else if (k === "down") gSel = Math.min(2, gSel + 1);
+    else if (k === "left") gFocus = "cat";
+    else if (k === "ok") { if (gSel === 0) { closeGuide(); openSetup(); return; } if (gSel === 1) { ytLogin(); return; } helpOpen = !helpOpen; }
+    else if (k === "back") { closeGuide(); return; }
+    renderGuide(); return;
+  }
+  if (k === "up") gSel = Math.max(0, gSel - 1);
+  else if (k === "down") gSel = Math.min(Math.max(0, list.length - 1), gSel + 1);
+  else if (k === "left") gFocus = "cat";
+  else if (k === "right") { const c = list[gSel]; if (c && c.type === "list" && !c.vid) { openEp(c); return; } }
+  else if (k === "ok") { if (cs[gCat] === "設定") { closeGuide(); openSetup(); return; } const c = list[gSel]; closeGuide(); goFS(); if (c && !(cur && c.n === cur.n)) tuneNum(c.n); return; }
+  else if (k === "back") { closeGuide(); return; }
+  renderGuide();
+}
+$("cats").addEventListener("click", e => {
+  const t = e.target.closest(".cat"); if (!t) return;
+  gCat = +t.dataset.i; gSel = 0; gFocus = "list"; epFor = null; clearInterval(epWait); renderGuide();
+});
+$("chList").addEventListener("click", e => {
+  const ep = e.target.closest(".ep"); if (ep) { playEp(+ep.dataset.i); return; }
+  const eb = e.target.closest(".epb"); if (eb) { const c = CH.find(x => x.n === +eb.dataset.ep); if (c) openEp(c); return; }
+  const t = e.target.closest(".ch"); if (!t) return;
+  if (t.dataset.ytlogin) { ytLogin(); return; }
+  if (t.dataset.help) { gSel = 2; gFocus = "list"; helpOpen = !helpOpen; renderGuide(); return; }
+  closeGuide(); if (t.dataset.setup) { openSetup(); return; }
+  goFS(); if (!(cur && cur.n === +t.dataset.n)) tuneNum(+t.dataset.n);
+});
+/* 進入全螢幕（遙控器返回鍵會退出全螢幕，所以每次從頻道表選台都重新進入） */
+function goFS() { try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {} }
+/* 頻道表一段時間沒操作就自動關閉，不必靠返回鍵 */
+let guideIdleT;
+function guideIdle() { clearTimeout(guideIdleT); guideIdleT = setTimeout(() => { if (!$("guide").classList.contains("hide")) closeGuide(); }, 20000); }
+document.addEventListener("keydown", () => { if (!$("guide").classList.contains("hide")) guideIdle(); }, true);
+document.addEventListener("pointermove", () => { if (!$("guide").classList.contains("hide")) guideIdle(); }, true);
+
+/* ===== 設定 ===== */
+function openSetup() {
+  $("setup").classList.remove("hide"); $("banner").classList.add("off");
+  $("aCat").innerHTML = CATS.map(k => "<option>" + esc(k) + "</option>").join("");
+  renderSetup();
+  setTimeout(() => $("sClose").focus(), 50);
+}
+function closeSetup() { $("setup").classList.add("hide"); setTimeout(refocus, 0); buildChannels(); const i = CH.findIndex(c => cur && c.n === cur.n); if (i >= 0) curIdx = i; }
+function srcText(c) { return c.type === "weather" ? "（內建）" : c.type === "list" ? (c.vid ? "https://www.youtube.com/watch?v=" + c.vid : "https://www.youtube.com/playlist?list=" + c.list) : c.v ? "https://www.youtube.com/watch?v=" + c.v : c.ch || ""; }
+function renderSetup() {
+  const all = new Map();
+  for (const d of DEFAULTS) all.set(d.n, Object.assign({}, d, S.edits[d.n] || {}));
+  for (const a of S.added) all.set(a.n, Object.assign({_added:true}, a));
+  const rows = [...all.values()].sort((a, b) => a.n - b.n);
+  $("sList").innerHTML = rows.map(c => {
+    const hid = S.hidden.includes(c.n);
+    return "<div class='srow' data-n='" + c.n + "'><b style='color:var(--acc)'>" + c.n + "</b><span>" + esc(c.name) + "<br><small style='color:var(--dim)'>" + esc(c.cat) + "</small></span>"
+      + (c.type === "weather" ? "<span style='color:var(--dim)'>內建氣象台</span><span></span>" : "<input value='" + esc(srcText(c)) + "' aria-label='" + esc(c.name) + " 的網址'><button class='btn' data-act='save'>儲存</button>")
+      + "<button class='btn' data-act='" + (c._added ? "del'>刪除" : hid ? "show'>顯示" : "hide'>隱藏") + "</button></div>";
+  }).join("");
+}
+$("sList").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const row = b.closest(".srow"); const n = +row.dataset.n; const act = b.dataset.act;
+  if (act === "save") {
+    const p = parseInput(row.querySelector("input").value);
+    if (!p) { toast("看不懂這個網址，請貼 YouTube 影片、直播或播放清單網址"); return; }
+    const add = S.added.find(a => a.n === n);
+    const patch = p.type === "list" ? {type:"list", list:p.list, lists:null} : {type:"live", v:p.v, ch:p.ch, list:undefined};
+    if (add) Object.assign(add, patch); else S.edits[n] = Object.assign(S.edits[n] || {}, patch);
+    delete S.prog[n]; save(); toast("已儲存第 " + n + " 台");
+    buildChannels(); if (cur && cur.n === n) { const i = CH.findIndex(c => c.n === n); tune(i, true); }
+  } else if (act === "hide") { S.hidden.push(n); save(); renderSetup(); }
+  else if (act === "show") { S.hidden = S.hidden.filter(x => x !== n); save(); renderSetup(); }
+  else if (act === "del") { S.added = S.added.filter(a => a.n !== n); save(); renderSetup(); }
+});
+$("aAdd").addEventListener("click", () => {
+  const n = parseInt($("aNum").value, 10), name = $("aName").value.trim(), p = parseInput($("aUrl").value);
+  if (!n || n < 1 || n > 99) { toast("台號請填 1–99"); return; }
+  if (!name) { toast("請填台名"); return; }
+  if (!p) { toast("看不懂這個網址"); return; }
+  S.added = S.added.filter(a => a.n !== n);
+  S.added.push(Object.assign({n, name, cat:$("aCat").value}, p));
+  S.hidden = S.hidden.filter(x => x !== n);
+  save(); $("aNum").value = $("aName").value = $("aUrl").value = ""; renderSetup(); toast("已新增第 " + n + " 台：" + name);
+});
+$("sClose").addEventListener("click", closeSetup);
+$("sReset").addEventListener("click", () => {
+  if ($("sReset").dataset.armed) { S.edits = {}; S.added = []; S.hidden = []; S.prog = {}; save(); renderSetup(); toast("已恢復預設頻道表"); delete $("sReset").dataset.armed; $("sReset").textContent = "全部恢復預設"; }
+  else { $("sReset").dataset.armed = "1"; $("sReset").textContent = "再按一次確認"; setTimeout(() => { delete $("sReset").dataset.armed; $("sReset").textContent = "全部恢復預設"; }, 4000); }
+});
+
+/* ===== 氣象台 ===== */
+const WX = {0:["晴","sun"],1:["晴時多雲","sunc"],2:["多雲","sunc"],3:["陰","cloud"],45:["有霧","fog"],48:["有霧","fog"],51:["毛毛雨","rain"],53:["毛毛雨","rain"],55:["毛毛雨","rain"],56:["凍雨","rain"],57:["凍雨","rain"],61:["小雨","rain"],63:["中雨","rain"],65:["大雨","rain"],66:["凍雨","rain"],67:["凍雨","rain"],71:["小雪","snow"],73:["下雪","snow"],75:["大雪","snow"],77:["下雪","snow"],80:["短暫陣雨","shower"],81:["陣雨","shower"],82:["強陣雨","shower"],85:["陣雪","snow"],86:["陣雪","snow"],95:["雷雨","storm"],96:["雷雨","storm"],99:["強雷雨","storm"]};
+function wxName(c) { return (WX[c] || ["—","cloud"])[0]; }
+function icon(c) {
+  const k = (WX[c] || ["", "cloud"])[1];
+  const sun = "<circle cx='40' cy='34' r='14' fill='#ffc531'/><g stroke='#ffc531' stroke-width='4' stroke-linecap='round'><path d='M40 8v6M40 54v6M14 34h6M60 34h6M21 15l4 4M55 49l4 4M21 53l4-4M55 19l4-4'/></g>";
+  const cloud = (x, y, f) => "<path transform='translate(" + x + " " + y + ")' d='M18 46h40a14 14 0 0 0 0-28 20 20 0 0 0-38-2A15 15 0 0 0 18 46z' fill='" + f + "'/>";
+  const drops = "<g stroke='#7fd0ff' stroke-width='4' stroke-linecap='round'><path d='M30 70l-4 9M46 70l-4 9M62 70l-4 9'/></g>";
+  let b = "";
+  if (k === "sun") b = sun;
+  else if (k === "sunc") b = "<g transform='translate(-8 -6)'>" + sun + "</g>" + cloud(4, 14, "#e8eef6");
+  else if (k === "cloud") b = cloud(0, 8, "#cfd8e4");
+  else if (k === "fog") b = cloud(0, 2, "#cfd8e4") + "<g stroke='#cfd8e4' stroke-width='4' stroke-linecap='round'><path d='M14 64h52M22 74h40'/></g>";
+  else if (k === "rain" || k === "shower") b = cloud(0, 2, k === "shower" ? "#dfe7f1" : "#b9c5d3") + drops;
+  else if (k === "storm") b = cloud(0, 2, "#9aa8b8") + "<path d='M42 52l-10 16h10l-6 14 16-20H42l6-10z' fill='#ffc531'/>";
+  else if (k === "snow") b = cloud(0, 2, "#dfe7f1") + "<g fill='#fff'><circle cx='30' cy='74' r='3'/><circle cx='46' cy='78' r='3'/><circle cx='62' cy='74' r='3'/></g>";
+  return "<svg viewBox='0 0 80 86' class='wico' aria-hidden='true'>" + b + "</svg>";
+}
+let wxCache = null, wxAt = 0;
+async function loadWeather(force) {
+  renderWeather();
+  if (!force && wxCache && Date.now() - wxAt < 20 * 60 * 1000) return;
+  const lat = CITIES.map(c => c[1]).join(","), lon = CITIES.map(c => c[2]).join(",");
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
+    + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,precipitation"
+    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=7";
+  try {
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    const j = await r.json(); wxCache = Array.isArray(j) ? j : [j]; wxAt = Date.now(); renderWeather();
+  } catch (e) { $("wSub").textContent = "氣象資料暫時抓不到，稍後會自動再試"; }
+}
+function renderWeather() {
+  const city = CITIES[S.city];
+  $("wCity").textContent = city[0] + " 天氣";
+  if (!wxCache) return;
+  const d = wxCache[S.city]; if (!d || !d.current) return;
+  const c = d.current;
+  $("wSub").textContent = dateText() + "・更新於 " + (c.time || "").slice(11, 16);
+  $("wIcon").innerHTML = icon(c.weather_code);
+  $("wTemp").innerHTML = Math.round(c.temperature_2m) + "<small>°C</small>";
+  $("wDesc").textContent = wxName(c.weather_code);
+  $("wMeta").textContent = "體感 " + Math.round(c.apparent_temperature) + "°・濕度 " + c.relative_humidity_2m + "%・風速 " + Math.round(c.wind_speed_10m) + " km/h";
+  const dl = d.daily, wk = "日一二三四五六";
+  $("wDays").innerHTML = dl.time.map((t, i) => {
+    const dt = new Date(t + "T00:00:00");
+    const lab = i === 0 ? "今天" : i === 1 ? "明天" : "週" + wk[dt.getDay()];
+    return "<div class='wd'><b>" + lab + "</b>" + icon(dl.weather_code[i]) + "<div class='hi'>" + Math.round(dl.temperature_2m_max[i]) + "°</div><div class='lo'>" + Math.round(dl.temperature_2m_min[i]) + "°</div><div class='pp'>降雨 " + (dl.precipitation_probability_max[i] == null ? "-" : dl.precipitation_probability_max[i]) + "%</div></div>";
+  }).join("");
+  $("wGrid").innerHTML = CITIES.map((ct, i) => {
+    const x = wxCache[i] && wxCache[i].current;
+    return "<div class='wc" + (i === S.city ? " on" : "") + "' data-i='" + i + "'><span>" + esc(ct[0]) + "</span><span>" + (x ? Math.round(x.temperature_2m) + "° " + esc(wxName(x.weather_code)) : "--") + "</span></div>";
+  }).join("");
+}
+function cityStep(d) { S.city = (S.city + d + CITIES.length) % CITIES.length; save(); renderWeather(); showBanner(); }
+$("wGrid").addEventListener("click", e => { const t = e.target.closest(".wc"); if (t) { S.city = +t.dataset.i; save(); renderWeather(); } });
+$("wBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.w === "guide") openGuide(); else cityStep(+b.dataset.w); });
+setInterval(() => { if (cur && cur.type === "weather") loadWeather(true); }, 30 * 60 * 1000);
+
+/* ===== 遙控器與鍵盤 ===== */
+function keyName(e) {
+  const k = e.key, kc = e.keyCode;
+  if (kc === 23 || kc === 66 || kc === 13) return "ok";
+  if (k === "ArrowUp" || k === "PageUp" || k === "ChannelUp" || k === "+") return "up";
+  if (k === "ArrowDown" || k === "PageDown" || k === "ChannelDown" || k === "-") return "down";
+  if (k === "ArrowLeft") return "left";
+  if (k === "ArrowRight") return "right";
+  if (k === "Enter" || k === " " || k === "Select" || k === "OK") return "ok";
+  if (k === "Escape" || k === "Backspace" || k === "GoBack" || k === "BrowserBack") return "back";
+  if (/^[0-9]$/.test(k)) return "d" + k;
+  if (k === "m" || k === "M") return "mute";
+  if (k === "g" || k === "G" || k === "Guide" || k === "ContextMenu" || k === "Info") return "guide";
+  if (k === "s" || k === "S" || k === "Settings") return "setup";
+  if (k === "MediaTrackNext" || k === "MediaFastForward" || k === "]" || k === "n" || k === "N") return "next";
+  if (k === "MediaTrackPrevious" || k === "MediaRewind" || k === "[" || k === "p" || k === "P") return "prev";
+  return null;
+}
+function action(k) {
+  if (!started) { start(); return; }
+  if (k !== "mute") clearAutoMute();
+  if (!$("setup").classList.contains("hide")) { if (k === "back") closeSetup(); return; }
+  if (!$("guide").classList.contains("hide")) { guideKey(k === "guide" ? "back" : k); return; }
+  if (k === "up") tune(curIdx - 1, false, 500);
+  else if (k === "down") tune(curIdx + 1, false, 500);
+  else if (k === "left") { cur && cur.type === "weather" ? cityStep(-1) : cur && cur.type === "list" ? epStep(-1) : showBanner(); }
+  else if (k === "right") { cur && cur.type === "weather" ? cityStep(1) : cur && cur.type === "list" ? epStep(1) : showBanner(); }
+  else if (k === "ok" || k === "guide") openGuide();
+  else if (k === "back") { if (lastN != null && CH.some(c => c.n === lastN)) tuneNum(lastN); else showBanner(); }
+  else if (k === "mute") toggleMute();
+  else if (k === "setup") openSetup();
+  else if (k === "next" || k === "prev") epStep(k === "next" ? 1 : -1);
+  else if (k && k[0] === "d") digit(k.slice(1));
+}
+window.addEventListener("keydown", e => {
+  const inField = /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "");
+  if (inField && e.key !== "Escape") return;
+  const k = keyName(e);
+  if (/^Arrow/.test(e.key || "")) { arrowAt = Date.now(); if (document.body.classList.contains("cur")) setCursorMode(false); }
+  lastKey = (e.key || "?") + " / " + e.keyCode;
+  if (!k) return;
+  if (!$("setup").classList.contains("hide") && k !== "back") return;
+  e.preventDefault(); action(k);
+});
+/* 遙控器的「返回」在 Chrome 會變成上一頁：攔下來當作返回鍵 */
+history.pushState({tv:1}, "");
+window.addEventListener("popstate", () => { history.pushState({tv:1}, ""); action("back"); });
+
+/* 滑鼠／觸控：點畫面叫出控制列 */
+let ctrlT;
+function showCtrl() { for (const b of document.querySelectorAll("#ctrl .epc")) b.classList.toggle("hide", !(cur && cur.type === "list")); $("ctrl").classList.remove("hide"); clearTimeout(ctrlT); ctrlT = setTimeout(() => $("ctrl").classList.add("hide"), 5000); }
+let arrowAt = 0;
+function setCursorMode(on) { document.body.classList.toggle("cur", on); }
+$("catcher").addEventListener("click", () => {
+  if (!started) return start();
+  if (document.body.classList.contains("cur")) { openGuide(); return; }
+  showCtrl(); showBanner();
+});
+document.addEventListener("mousemove", () => {
+  if (!started) return;
+  /* 有游標、而且最近沒收到方向鍵：多半是電視版 Firefox，切成游標模式 */
+  if (Date.now() - arrowAt > 30000) setCursorMode(true);
+  if (!document.body.classList.contains("cur")) showCtrl();
+});
+function zone(id, d) {
+  $(id).addEventListener("click", e => {
+    e.stopPropagation(); if (!started) return start();
+    $(id).classList.add("flash"); setTimeout(() => $(id).classList.remove("flash"), 600);
+    tune(curIdx + d, false, 400);
+  });
+}
+zone("zL", -1); zone("zR", 1);
+$("gMini").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const g = b.dataset.g;
+  if (g === "pause") togglePause(); else seekBy(g === "fwd" ? 300 : -300);
+  b.blur();
+});
+$("gBtns").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const g = b.dataset.g;
+  if (g === "close") closeGuide();
+  else if (g === "prev" || g === "next") epStep(g === "next" ? 1 : -1);
+  else if (g === "pause") togglePause();
+  else if (g === "back" || g === "fwd") seekBy(g === "fwd" ? 300 : -300);
+});
+$("ctrl").addEventListener("click", e => {
+  const a = e.target.closest("button"); if (!a) return; showCtrl();
+  const k = a.dataset.a;
+  if (k === "pause") { togglePause(); return; }
+  if (k === "back" || k === "fwd") { seekBy(k === "fwd" ? 300 : -300); return; }
+  if (k === "full") { const el = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen && el.requestFullscreen()).catch && 0; return; }
+  action(k);
+});
+$("noise").addEventListener("click", e => { if (!e.target.closest("a")) showCtrl(); });
+
+/* ===== 影片讓位：介面出現時縮小或藏起影片 ===== */
+let lastKey = "";
+function syncLayout() {
+  const vis = id => !$(id).classList.contains("hide");
+  const guide = vis("guide"), hideV = vis("setup") || vis("noise");
+  const osd = !$("banner").classList.contains("off") || vis("vol") || vis("toast") || vis("numIn") || vis("ctrl");
+  document.body.classList.toggle("mGuide", guide && !hideV);
+  document.body.classList.toggle("mHide", hideV);
+  document.body.classList.toggle("mOsd", osd && !guide && !hideV);
+}
+new MutationObserver(syncLayout).observe(document.body, {subtree:true, attributes:true, attributeFilter:["class"]});
+/* 有些遙控器的 OK 鍵在 Chrome 裡是「點一下」而不是 Enter 鍵 */
+$("kb").addEventListener("click", e => { if (e.detail === 0) { if (!started) start(); else action("ok"); } refocus(); });
+function refocus() { if ($("setup").classList.contains("hide")) { try { $("kb").focus({preventScroll:true}); } catch (x) {} } }
+document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) refocus(); }, 0));
+
+/* 畫面高度：用瀏覽器實際可見的高度，不用 100vh。
+   用滑鼠點進來時 Chrome 有時把網址列的高度也算進 100vh，底部（字幕）就會被切掉 */
+function fitVH() {
+  const h = window.innerHeight || document.documentElement.clientHeight;
+  if (h) document.documentElement.style.setProperty("--vh", h + "px");
+  if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+}
+fitVH();
+window.addEventListener("resize", fitVH);
+document.addEventListener("fullscreenchange", () => { fitVH(); setTimeout(fitVH, 300); setTimeout(fitVH, 1000); });
+window.addEventListener("scroll", () => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); });
+/* ===== 開機 ===== */
+function start() {
+  if (started) return; started = true;
+  $("start").classList.add("hide");
+  try { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {}
+  const i = CH.findIndex(c => c.n === S.last);
+  tune(i >= 0 ? i : 0, true);
+  refocus();
+  setTimeout(fitVH, 300); setTimeout(fitVH, 1000);
+}
+$("start").addEventListener("click", start);
+setInterval(saveProgress, 15000);
+window.addEventListener("pagehide", saveProgress);
+}
+</script>
+</body>
+</html>
