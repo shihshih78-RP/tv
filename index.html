@@ -2,7 +2,13 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 從 iPhone／Android 主畫面打開時，用全螢幕的網頁 App 模式（沒有網址列） -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="網路電視">
+<meta name="theme-color" content="#000000">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>家用網頁電視</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -704,6 +710,8 @@ function openGuide() {
   renderGuide();
 }
 let helpOpen = false;
+/* 登入 YouTube：在同一個視窗打開 YouTube 行動版，讓登入資訊存在這個網頁 App 自己的空間 */
+function ytLogin() { saveProgress && saveProgress(); location.href = "https://m.youtube.com/"; }
 const HELP_HTML = "<div class='helpbox'>"
  + "<h3>看電視時</h3><div><kbd>▲</kbd><kbd>▼</kbd>換台　<kbd>OK</kbd>打開頻道表</div><div><kbd>◀</kbd><kbd>▶</kbd>輪播台換上一集／下一集・氣象台換縣市</div><div>也可以直接按數字鍵選台</div>"
  + "<h3>頻道表</h3><div><kbd>▲</kbd><kbd>▼</kbd>選台　<kbd>OK</kbd>收看（在正在收看的台按 OK＝關閉頻道表）</div><div><kbd>◀</kbd>回到分類欄，再用 <kbd>▲▼</kbd> 換分類</div><div><kbd>▶</kbd>輪播台打開選集，選集裡 <kbd>▲▼</kbd> 一次跳 10 集</div><div>右上角 ⏪ ⏯ ⏩：倒退 5 分／暫停播放／快進 5 分（用滑鼠點）</div><div>最下面的進度條：目前集數、節目名稱與播放進度，直播台是整條紅色</div><div>20 秒沒操作，頻道表會自動關閉</div>"
@@ -721,7 +729,8 @@ function renderGuide() {
   if (cs[gCat] === "設定") {
     const f = i => (gFocus === "list" && gSel === i ? " focus" : "");
     $("chList").innerHTML = "<div class='ch" + f(0) + "' data-setup='1'><span class='n'>⚙</span><span class='t'>開啟頻道設定<small>新增頻道・更新網址</small></span><span></span></div>"
-      + "<div class='ch" + f(1) + "' data-help='1'><span class='n'>？</span><span class='t'>操作說明<small>" + (helpOpen ? "再按一次收起" : "按 OK 顯示完整說明") + "</small></span><span></span></div>"
+      + "<div class='ch" + f(1) + "' data-ytlogin='1'><span class='n'>▶</span><span class='t'>登入 YouTube<small>整個視窗換成 YouTube，登入後從螢幕左邊緣往右滑回來</small></span><span></span></div>"
+      + "<div class='ch" + f(2) + "' data-help='1'><span class='n'>？</span><span class='t'>操作說明<small>" + (helpOpen ? "再按一次收起" : "按 OK 顯示完整說明") + "</small></span><span></span></div>"
       + (helpOpen ? HELP_HTML : "");
     return;
   }
@@ -779,10 +788,10 @@ function guideKey(k) {
     renderGuide(); return;
   }
   if (cs[gCat] === "設定") {
-    if (k === "up") gSel = 0;
-    else if (k === "down") gSel = 1;
+    if (k === "up") gSel = Math.max(0, gSel - 1);
+    else if (k === "down") gSel = Math.min(2, gSel + 1);
     else if (k === "left") gFocus = "cat";
-    else if (k === "ok") { if (gSel === 0) { closeGuide(); openSetup(); return; } helpOpen = !helpOpen; }
+    else if (k === "ok") { if (gSel === 0) { closeGuide(); openSetup(); return; } if (gSel === 1) { ytLogin(); return; } helpOpen = !helpOpen; }
     else if (k === "back") { closeGuide(); return; }
     renderGuide(); return;
   }
@@ -802,7 +811,8 @@ $("chList").addEventListener("click", e => {
   const ep = e.target.closest(".ep"); if (ep) { playEp(+ep.dataset.i); return; }
   const eb = e.target.closest(".epb"); if (eb) { const c = CH.find(x => x.n === +eb.dataset.ep); if (c) openEp(c); return; }
   const t = e.target.closest(".ch"); if (!t) return;
-  if (t.dataset.help) { gSel = 1; gFocus = "list"; helpOpen = !helpOpen; renderGuide(); return; }
+  if (t.dataset.ytlogin) { ytLogin(); return; }
+  if (t.dataset.help) { gSel = 2; gFocus = "list"; helpOpen = !helpOpen; renderGuide(); return; }
   closeGuide(); if (t.dataset.setup) { openSetup(); return; }
   goFS(); if (!(cur && cur.n === +t.dataset.n)) tuneNum(+t.dataset.n);
 });
